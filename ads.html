@@ -38,7 +38,17 @@
   #preview img, #preview video { max-width:100%; max-height:260px; border-radius:10px; margin-top:8px; display:block }
   [hidden] { display:none !important }
   footer { border-top:1px solid #262626; margin-top:28px; padding-top:16px; font-size:13px; color:#bbb }
+
+  /* Upload progress */
+  #progressBox { margin:18px 0 4px; padding:14px; border:1px solid #333; border-radius:12px; background:#0d0d0d }
+  .pg-top { display:flex; justify-content:space-between; gap:10px; font-size:13px; margin-bottom:8px }
+  .pg-top b { font-variant-numeric:tabular-nums; white-space:nowrap }
+  .pg-bar { height:10px; border-radius:10px; background:#333; overflow:hidden }
+  #progressFill { height:100%; width:0; background:#fff; border-radius:10px; transition:width .15s }
+  .pg-note { font-size:12px; color:#aaa; margin-top:8px }
+
   @media (max-width:420px) { .row { flex-direction:column; gap:0 } }
+  @media (prefers-reduced-motion:reduce) { #progressFill { transition:none } }
 </style>
 </head>
 <body>
@@ -121,7 +131,7 @@
       <label for="button">Button Text *</label>
       <select id="button" required><option value="">Choose</option><option>Shop Now</option><option>WhatsApp Us</option><option>Learn More</option><option>Order Now</option></select>
       <label for="link">Final Link *</label>
-      <input type="url" id="link" maxlength="500" required placeholder="https://wa.me/94XXXXXXXXX or Instagram or website">
+      <input type="url" id="link" maxlength="500" required placeholder="https://yoursite.com or Social link">
       <div class="hint">Must start with https://</div>
 
       <label for="slip">Payment Slip Upload *</label>
@@ -130,6 +140,13 @@
 
       <label class="choice"><input type="checkbox" id="terms" required><span>I Agree To <a href="/feed/AdvertiserTerms.html" target="_blank" rel="noopener">Advertiser Terms</a> &amp; <a href="/feed/privacy" target="_blank" rel="noopener">Privacy Policy</a> *</span></label>
 
+      <!-- Upload progress: shown while the slip and the ad are uploading -->
+      <div id="progressBox" hidden>
+        <div class="pg-top"><span id="progressLabel">Uploading...</span><b id="progressSize">0 MB / 0 MB</b></div>
+        <div class="pg-bar" id="progressTrack" role="progressbar" aria-labelledby="progressLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="progressFill"></div></div>
+        <div class="pg-note">Please keep this page open until the upload finishes.</div>
+      </div>
+
       <button type="submit" id="submitBtn" style="margin-top:12px">Submit Ad</button>
     </fieldset>
   </form>
@@ -137,13 +154,15 @@
 
   <footer>
     Email: <a href="mailto:contact.memeboxlk@gmail.com">contact.memeboxlk@gmail.com</a><br>
-    Location: Anuradhapura, Sri Lanka<br>
+    Location: Sri Lanka<br>
     Payment: Bank Transfer Only - Ask Admin For Bank Details<br>
     <a href="/feed/">Back to MemeBox</a> · <a href="/feed/terms">Terms</a> · <a href="/feed/privacy">Privacy</a>
   </footer>
 </main>
 <script>
-  const db = supabase.createClient("https://rhaysfldyafivxrasijg.supabase.co", "sb_publishable_IZ3iEu9Lnr2JenFvvf-P_Q_4CL5KSsx");
+  const SUPABASE_URL = "https://rhaysfldyafivxrasijg.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_IZ3iEu9Lnr2JenFvvf-P_Q_4CL5KSsx";
+  const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const CLOUD_NAME = "stcvpuk9", UPLOAD_PRESET = "foxra_meme";
   const PRICES = {banner: 1000, post: 2000};
   const SUCCESS = "Your Ad Submitted! We Will Review Within 24 Hours. Check WhatsApp/Email For Update.";
@@ -227,14 +246,80 @@
     } catch (e) {throw new Error("Could not read an image. Use a JPG or PNG.")}
     finally {URL.revokeObjectURL(url)}
   }
-  async function uploadMedia(file) {
-    const type = file.type.startsWith("video/") ? "video" : "image";
+
+  /* ---------- Upload progress ----------
+     One bar for the whole submit: the bytes of the payment slip plus the bytes of the ad file. */
+  const progress = {total: 0, slip: 0, media: 0};
+  const mb = bytes => (bytes / 1024 / 1024).toFixed(2) + " MB";
+  function showProgress(label) {
+    const loaded = Math.min(progress.total, progress.slip + progress.media);
+    const pct = progress.total ? Math.min(100, Math.round(loaded / progress.total * 100)) : 0;
+    $("progressBox").hidden = false;
+    $("progressLabel").textContent = label + (pct < 100 ? " " + pct + "%" : "");
+    $("progressSize").textContent = mb(loaded) + " / " + mb(progress.total);
+    $("progressFill").style.width = pct + "%";
+    $("progressTrack").setAttribute("aria-valuenow", String(pct));
+  }
+  function hideProgress() {
+    $("progressBox").hidden = true;
+    progress.total = progress.slip = progress.media = 0;
+    $("progressFill").style.width = "0%";
+    $("progressTrack").setAttribute("aria-valuenow", "0");
+  }
+
+  // POST with upload progress (fetch cannot report upload progress, XMLHttpRequest can)
+  function xhrUpload(url, form, headers, onProgress) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", url, true);
+      Object.entries(headers || {}).forEach(([k, v]) => xhr.setRequestHeader(k, v));
+      xhr.upload.addEventListener("progress", e => {if (e.lengthComputable) onProgress(e.loaded, e.total)});
+      xhr.onload = () => {
+        let out = {};
+        try {out = JSON.parse(xhr.responseText || "{}")} catch (e) { }
+        if (xhr.status >= 200 && xhr.status < 300) return resolve(out);
+        const msg = out?.error?.message || out?.message || (typeof out?.error === "string" ? out.error : "") || ("Upload failed (HTTP " + xhr.status + ")");
+        const err = new Error(msg); err.http = true; reject(err);
+      };
+      xhr.onerror = () => reject(new Error("Upload connection failed. Check your internet and try again."));
+      xhr.onabort = () => reject(new Error("Upload cancelled."));
+      xhr.ontimeout = () => reject(new Error("Upload timed out. Try again with a better connection."));
+      xhr.timeout = 0;
+      xhr.send(form);
+    });
+  }
+
+  async function uploadSlip(file, path) {
+    const onProgress = loaded => {progress.slip = loaded; showProgress("Uploading payment slip...")};
+    try {
+      const {data} = await db.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw new Error("Please sign in again.");
+      const form = new FormData();
+      form.append("cacheControl", "3600");
+      form.append("", file);
+      await xhrUpload(SUPABASE_URL + "/storage/v1/object/ad-slips/" + path.split("/").map(encodeURIComponent).join("/"), form,
+        {Authorization: "Bearer " + token, apikey: SUPABASE_KEY, "x-upsert": "false"}, onProgress);
+    } catch (e) {
+      if (e.http) throw e;   // the server refused it: report that
+      // Could not run the progress upload: fall back to the normal upload (no live percentage)
+      const up = await db.storage.from("ad-slips").upload(path, file, {contentType: file.type});
+      if (up.error) throw up.error;
+    }
+    progress.slip = file.size; showProgress("Uploading payment slip...");
+  }
+
+  async function uploadMedia(file, type) {
     const form = new FormData();
-    form.append("file", type === "image" ? await compress(file, 1080, .8) : file);
+    form.append("file", file);
     form.append("upload_preset", UPLOAD_PRESET);
-    const res = await fetch("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/" + type + "/upload", {method: "POST", body: form});
-    const out = await res.json().catch(() => ({}));
-    if (!res.ok || !out.secure_url) throw new Error(out.error?.message || "Ad upload failed");
+    let out;
+    try {
+      out = await xhrUpload("https://api.cloudinary.com/v1_1/" + CLOUD_NAME + "/" + type + "/upload", form, {},
+        loaded => {progress.media = loaded; showProgress("Uploading your ad...")});
+    } catch (e) {throw new Error(e.message || "Ad upload failed")}
+    if (!out.secure_url) throw new Error("Ad upload failed");
+    progress.media = file.size; showProgress("Uploading your ad...");
     return {url: out.secure_url, type};
   }
 
@@ -251,24 +336,45 @@
 
     const btn = $("submitBtn"); btn.disabled = true; btn.textContent = "Uploading..."; say("");
     try {
+      progress.total = progress.slip = progress.media = 0;
+      $("progressBox").hidden = false; $("progressLabel").textContent = "Preparing files..."; $("progressSize").textContent = "0 MB / 0 MB"; $("progressFill").style.width = "0%";
+
+      // Prepare both files first so the bar knows the total size
       const slipFile = await compress(slip, 1400, .85);
       if (slipFile.size > 5 * 1024 * 1024) throw new Error("Payment slip must be 5 MB or smaller.");
-      const slipPath = user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + (slipFile.type === "image/gif" ? ".gif" : ".jpg");
-      const up = await db.storage.from("ad-slips").upload(slipPath, slipFile, {contentType: slipFile.type});
-      if (up.error) throw up.error;
-      const media = await uploadMedia($("media").files[0]);
-      const {error} = await db.rpc("submit_ad", {ad: {
+      const rawMedia = $("media").files[0];
+      const mediaType = rawMedia.type.startsWith("video/") ? "video" : "image";
+      const mediaFile = mediaType === "image" ? await compress(rawMedia, 1080, .8) : rawMedia;
+      progress.total = slipFile.size + mediaFile.size;
+
+      // Take the values now: the fields are locked while uploading
+      const values = {
         business_name: $("business").value.trim(), contact_name: $("name").value.trim(), whatsapp: phone, email: $("email").value.trim(),
         goal: $("goal").value, ad_type: adType(), start_date: $("start").value,
         target_location: $("location").value, target_age: $("age").value, target_gender: $("gender").value,
-        media_url: media.url, media_type: media.type, headline: $("headline").value.trim(), description: $("description").value.trim(),
-        button_text: $("button").value, final_link: $("link").value.trim(), slip_path: slipPath, terms_accepted: $("terms").checked
-      }});
+        headline: $("headline").value.trim(), description: $("description").value.trim(),
+        button_text: $("button").value, final_link: $("link").value.trim(), terms_accepted: $("terms").checked
+      };
+      $("fields").disabled = true;
+
+      const slipPath = user.id + "/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + (slipFile.type === "image/gif" ? ".gif" : ".jpg");
+      showProgress("Uploading payment slip...");
+      await uploadSlip(slipFile, slipPath);
+      const media = await uploadMedia(mediaFile, mediaType);
+
+      $("progressLabel").textContent = "Saving your ad..."; $("progressFill").style.width = "100%"; $("progressTrack").setAttribute("aria-valuenow", "100");
+      const {error} = await db.rpc("submit_ad", {ad: {...values, media_url: media.url, media_type: media.type, slip_path: slipPath}});
       if (error) throw error;
+
       $("adForm").reset(); $("preview").innerHTML = ""; mediaOk = false; $("headlineCount").textContent = "0 / 30"; $("descriptionCount").textContent = "0 / 90";
+      hideProgress();
       $("adForm").hidden = true; say(SUCCESS);
       $("message").scrollIntoView({block: "center"});
-    } catch (err) {say("Could not submit: " + err.message)}
+    } catch (err) {
+      hideProgress();
+      say("Could not submit: " + err.message);
+    }
+    $("fields").disabled = !user;
     btn.disabled = false; btn.textContent = "Submit Ad";
   });
 
