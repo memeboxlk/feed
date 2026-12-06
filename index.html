@@ -2032,15 +2032,17 @@
     .mon-email a { color:inherit }
 
     /* Paid ads */
-    .ad-label { display:inline-block; font-size:11px; font-weight:800; border:1px solid currentColor; border-radius:6px; padding:2px 7px }
+    .ad-label { display:inline-block; font-size:11px; font-weight:800; color:#fff; background:rgba(0,0,0,.35); -webkit-backdrop-filter:blur(10px) saturate(1.4); backdrop-filter:blur(10px) saturate(1.4); border:1px solid rgba(255,255,255,.4); border-radius:6px; padding:2px 7px; text-shadow:0 1px 2px rgba(0,0,0,.6) }
     .ad-card { margin:12px 12px 14px; border:1px solid #333; border-radius:14px; overflow:hidden; background:#000; color:#fff }
     .ad-card .ad-top { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:8px 10px; font-size:13px; font-weight:700 }
     .ad-card img { width:100%; height:auto; aspect-ratio:18/5; object-fit:contain; display:block }
     .ad-copy { padding:10px; font-size:13px; overflow-wrap:anywhere }
     .ad-copy b { display:block; font-size:15px }
     .ad-cta { display:block; text-align:center; background:#fff; color:#000; text-decoration:none; font-weight:800; border-radius:10px; padding:11px; margin-top:10px; text-shadow:none }
-    .short-ad .ad-label { position:absolute; left:14px; top:calc(14px + env(safe-area-inset-top)); z-index:3; background:#000; color:#fff }
-    .short-ad .short-info { right:0 }
+    .short-ad .ad-label { position:absolute; left:14px; top:calc(14px + env(safe-area-inset-top)); z-index:3 }
+    /* Post ad: black-to-transparent fade behind the bottom text so it is always readable */
+    .short-ad .short-info { right:0; padding-top:130px; background:linear-gradient(to top, rgba(0,0,0,.92) 0%, rgba(0,0,0,.78) 35%, rgba(0,0,0,.4) 65%, rgba(0,0,0,0) 100%) }
+    .short-ad .short-info, .short-ad .ad-copy, .short-ad .ad-copy b { color:#fff }
     .short-ad .ad-copy { padding:0 }
     .feed-links { text-align:center; font-size:13px; padding:0 12px 16px; color:var(--muted) }
     .feed-links a { color:inherit; margin:0 8px }
