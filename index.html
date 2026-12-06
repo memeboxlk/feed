@@ -3769,17 +3769,16 @@
     function adOrder(a) {return a.removal_requested_at ? 0 : a.status === "PENDING" ? 1 : 2}
     function renderAdRequests() {
       const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
-      const rows = adRequests.filter(a => !q || [a.business_name, a.contact_name, a.email, a.whatsapp, a.status, a.headline].join(" ").toLowerCase().includes(q))
+      const rows = adRequests.filter(a => !q || [a.business_name, a.contact_name, a.email, a.status, a.headline].join(" ").toLowerCase().includes(q))
         .sort((a, b) => adOrder(a) - adOrder(b));
       document.getElementById("adminStats").textContent = "Showing: " + rows.length + " / " + adRequests.length + " ads";
       const root = document.getElementById("adminAds");
       const when = t => t ? new Date(t).toLocaleString() : "-";
       root.innerHTML = rows.map(a => {
-        let wa = String(a.whatsapp).replace(/\D/g, ""); if (wa.startsWith("0")) wa = "94" + wa.slice(1);
         const info = [["Name", a.contact_name], ["Goal", a.goal], ["Ad type", (a.ad_type === "banner" ? "Banner" : "Post Ad") + " - Rs. " + a.price], ["Requested dates", a.start_date + " to " + a.end_date], ["Target", a.target_location + ", " + a.target_age + ", " + a.target_gender], ["Headline", a.headline], ["Description", a.description], ["Button", a.button_text], ["Link", a.final_link], ["Submitted", when(a.created_at)], ["Views", Number(a.views || 0)]];
         if (a.starts_at) info.push(["Live", when(a.starts_at) + " to " + when(a.ends_at)]);
         return '<div class="mon-card" data-id="' + escapeHtml(a.id) + '"><b style="font-size:15px">' + escapeHtml(a.business_name) + '</b> · <b>' + escapeHtml(a.status) + '</b>'
-          + '<div class="mon-email">Email: <a href="mailto:' + escapeHtml(a.email) + '">' + escapeHtml(a.email) + '</a><br>WhatsApp: <a href="https://wa.me/' + wa + '" target="_blank" rel="noopener">' + escapeHtml(a.whatsapp) + '</a></div>'
+          + '<div class="mon-email">Email: <a href="mailto:' + escapeHtml(a.email) + '">' + escapeHtml(a.email) + '</a></div>'
           + info.map(([k, v]) => k + ": " + escapeHtml(v)).join("<br>")
           + (a.media_type === "video" ? '<video class="ad-admin-media" src="' + escapeHtml(a.media_url) + '" controls preload="metadata"></video>' : '<img class="ad-admin-media" style="width:100%;height:auto;border-radius:8px" src="' + escapeHtml(a.media_url) + '" alt="Ad">')
           + '<div><b>Payment slip</b></div>' + (a.slip_url ? '<a href="' + escapeHtml(a.slip_url) + '" target="_blank" rel="noopener"><img class="ad-admin-media" style="width:100%;height:auto;border-radius:8px" src="' + escapeHtml(a.slip_url) + '" alt="Payment slip"></a>' : '<div>Slip could not be loaded</div>')
