@@ -324,8 +324,10 @@
   $("adForm").addEventListener("submit", async e => {
     e.preventDefault();
     if (!user) return;
-    const phone = $("whatsapp").value.replace(/[\s()-]/g, "");
-    if (!/^\+?\d{9,15}$/.test(phone)) {say("Enter a valid WhatsApp number."); return }
+    // The WhatsApp field was removed from the form: only check it if it exists
+    const waEl = $("whatsapp");
+    const phone = waEl ? waEl.value.replace(/[\s()-]/g, "") : "";
+    if (waEl && !/^\+?\d{9,15}$/.test(phone)) {say("Enter a valid WhatsApp number."); return }
     if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test($("link").value.trim())) {say("Final Link must start with https://"); return }
     if (!mediaOk) {if (!$("media").files[0]) say("Upload your image or video."); return }
     const slip = $("slip").files[0];
