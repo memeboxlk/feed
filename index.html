@@ -2004,6 +2004,19 @@
     .cat-badge { background:#fff; color:#000; border:1px solid #ddd }
     .cat-badge svg path { fill:#000 }
 
+    /* Suggested people: left / right buttons + close button on every card */
+    .suggest-wrap { position:relative }
+    .suggest-card { position:relative }
+    .suggest-arrow { position:absolute; top:50%; transform:translateY(-50%); z-index:2; width:34px; height:34px; border-radius:50%; border:1px solid #444; background:rgba(38,38,38,.95); color:#fff; display:flex; align-items:center; justify-content:center; padding:0; box-shadow:0 2px 8px rgba(0,0,0,.5) }
+    .suggest-arrow.left { left:-2px }
+    .suggest-arrow.right { right:-2px }
+    .suggest-arrow[hidden] { display:none }
+    .suggest-card .suggest-close { position:absolute; top:6px; right:6px; width:26px; height:26px; padding:0; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:#ddd; display:flex; align-items:center; justify-content:center }
+    .suggest-card .suggest-close .ic { width:14px; height:14px }
+    .suggest-arrow:focus-visible, .suggest-card .suggest-close:focus-visible { outline:2px solid #fff; outline-offset:2px }
+    body.light .suggest-arrow { background:#fff; color:#111; border-color:#ccc; box-shadow:0 2px 8px rgba(0,0,0,.18) }
+    body.light .suggest-card .suggest-close { background:rgba(0,0,0,.08); color:#333 }
+
     /* Ambient mode: soft glow made from the post or video itself */
     .ambient { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; filter:blur(36px) saturate(1.7); transform:scale(1.2); opacity:.55 }
     .post { position:relative; isolation:isolate }
@@ -2381,8 +2394,8 @@
     const ADMIN_EMAILS = ["contact.navindusulakshana@gmail.com"];
 
     /* ================= CLEAN LINKS (no #) =================
-       Post:    https://memehublk.github.io/feed/post/POSTID
-       Profile: https://memehublk.github.io/feed/profile/@username
+       Post:    https://memeboxlk.github.io/feed/post/POSTID
+       Profile: https://memeboxlk.github.io/feed/profile/@username
        Old #post/... and #profile/@... links still open and are upgraded to the clean form. */
     const BASE_PATH = window.MB_BASE_PATH || "/feed/";
     const POST_BASE = "https://memeboxlk.github.io/feed/post/";   // + PostID
@@ -2927,7 +2940,56 @@
         let el = document.querySelector('[data-view="' + id + '"]'); if (el) el.innerHTML = eyeIcon() + formatViews(newViews);
       }
     }
-    async function renderSuggest() {const box = document.getElementById("suggestBox"); if (!currentUser) {box.innerHTML = ""; return } const {data: profs} = await supabaseClient.from("profiles").select("*").limit(20); (profs || []).forEach(p => {profileCache[p.user_id] = p}); let candidates = (profs || []).filter(p => p.user_id !== currentUser.id && !followingSet.has(p.user_id)).slice(0, 8); if (!candidates.length) {box.innerHTML = ""; return } box.innerHTML = '<div class="suggest-box"><h4>Suggested for you</h4><div class="suggest-scroll">' + candidates.map(p => '<div class="suggest-card"><img src="' + smallAvatar(p.avatar_url || 'foxra-logo.png') + '" onclick="openProfile(\'' + p.user_id + '\')"><b onclick="openProfile(\'' + p.user_id + '\')">' + escapeHtml(p.display_name) + '</b><span>' + (p.username ? '@' + escapeHtml(p.username) : 'Suggested for you') + '</span><button onclick="toggleFollow(\'' + p.user_id + '\')">Follow</button></div>').join("") + '</div></div>'}
+
+    /* ================= SUGGESTED PEOPLE =================
+       Left / right buttons scroll the row. The X on a card hides that person for good
+       (saved on this device for the logged in user). */
+    function suggestKey() {return "mb_hidden_suggestions_" + (currentUser ? currentUser.id : "guest")}
+    function getHiddenSuggestions() {
+      try {const list = JSON.parse(localStorage.getItem(suggestKey()) || "[]"); return new Set(Array.isArray(list) ? list : [])}
+      catch (e) {return new Set()}
+    }
+    function dismissSuggest(uid) {
+      if (!currentUser || !uid) return;
+      const hidden = getHiddenSuggestions(); hidden.add(uid);
+      try {localStorage.setItem(suggestKey(), JSON.stringify([...hidden]))} catch (e) { }
+      const card = [...document.querySelectorAll("#suggestBox .suggest-card")].find(c => c.dataset.uid === uid);
+      if (card) card.remove();
+      const row = document.getElementById("suggestScroll");
+      if (!row || !row.querySelector(".suggest-card")) document.getElementById("suggestBox").innerHTML = "";
+      else updateSuggestArrows();
+    }
+    function scrollSuggest(dir) {
+      const row = document.getElementById("suggestScroll"); if (!row) return;
+      row.scrollBy({left: dir * Math.max(200, Math.round(row.clientWidth * 0.8)), behavior: "smooth"});
+    }
+    function updateSuggestArrows() {
+      const row = document.getElementById("suggestScroll"); if (!row) return;
+      const left = row.parentElement.querySelector(".suggest-arrow.left"), right = row.parentElement.querySelector(".suggest-arrow.right");
+      if (left) left.hidden = row.scrollLeft <= 2;
+      if (right) right.hidden = row.scrollLeft + row.clientWidth >= row.scrollWidth - 2;
+    }
+    window.addEventListener("resize", updateSuggestArrows);
+    async function renderSuggest() {
+      const box = document.getElementById("suggestBox");
+      if (!currentUser) {box.innerHTML = ""; return }
+      const oldRow = document.getElementById("suggestScroll"), keepScroll = oldRow ? oldRow.scrollLeft : 0;
+      const {data: profs} = await supabaseClient.from("profiles").select("*").limit(40);
+      (profs || []).forEach(p => {profileCache[p.user_id] = p});
+      const hidden = getHiddenSuggestions();
+      let candidates = (profs || []).filter(p => p.user_id !== currentUser.id && !followingSet.has(p.user_id) && !hidden.has(p.user_id)).slice(0, 12);
+      if (!candidates.length) {box.innerHTML = ""; return }
+      box.innerHTML = '<div class="suggest-box"><h4>Suggested for you</h4><div class="suggest-wrap">'
+        + '<button type="button" class="suggest-arrow left" aria-label="Scroll suggestions left" onclick="scrollSuggest(-1)" hidden>' + icon("chevL") + '</button>'
+        + '<div class="suggest-scroll" id="suggestScroll" onscroll="updateSuggestArrows()">'
+        + candidates.map(p => '<div class="suggest-card" data-uid="' + escapeHtml(p.user_id) + '"><button type="button" class="suggest-close" aria-label="Remove suggestion" onclick="dismissSuggest(\'' + p.user_id + '\')">' + icon("close") + '</button><img src="' + smallAvatar(p.avatar_url || 'foxra-logo.png') + '" onclick="openProfile(\'' + p.user_id + '\')"><b onclick="openProfile(\'' + p.user_id + '\')">' + escapeHtml(p.display_name) + '</b><span>' + (p.username ? '@' + escapeHtml(p.username) : 'Suggested for you') + '</span><button onclick="toggleFollow(\'' + p.user_id + '\')">Follow</button></div>').join("")
+        + '</div>'
+        + '<button type="button" class="suggest-arrow right" aria-label="Scroll suggestions right" onclick="scrollSuggest(1)" hidden>' + icon("chevR") + '</button>'
+        + '</div></div>';
+      const row = document.getElementById("suggestScroll");
+      if (keepScroll) row.scrollLeft = keepScroll;
+      requestAnimationFrame(updateSuggestArrows);
+    }
     // Profile grid tile with the view count (eye icon) at the bottom
     function tileHTML(p, handler) {
       const url = escapeHtml(p.image_url || "");
@@ -3044,7 +3106,7 @@
       updateShorts();
     }
 
-    /* ---- Share: every post has its own clean link  https://memehublk.github.io/feed/post/POSTID ---- */
+    /* ---- Share: every post has its own clean link  https://memeboxlk.github.io/feed/post/POSTID ---- */
     async function shareMeme(id) {
       const m = memes.find(x => x.id === id); if (!m) return;
       const url = postUrl(m.id);
@@ -3193,6 +3255,8 @@
       share: 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z',
       flag: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',
       close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
+      chevL: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
+      chevR: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
       person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
       bookmark: 'M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z',
       trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
