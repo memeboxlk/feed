@@ -163,7 +163,7 @@
   const db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const CLOUD_NAME = "stcvpuk9", UPLOAD_PRESET = "foxra_meme";
   const PRICES = {banner: 1000, post: 2000};
-  const SUCCESS = "Your Ad Submitted! We Will Review Within 24 Hours. Check WhatsApp/Email For Update.";
+  const SUCCESS = "Your Ad Submitted! We Will Review Within 24 Hours. Check Your Email For Update.";
   const $ = id => document.getElementById(id);
   let user = null, mediaOk = false, mediaCheck = 0;
 
@@ -324,10 +324,6 @@
   $("adForm").addEventListener("submit", async e => {
     e.preventDefault();
     if (!user) return;
-    // The WhatsApp field was removed from the form: only check it if it exists
-    const waEl = $("whatsapp");
-    const phone = waEl ? waEl.value.replace(/[\s()-]/g, "") : "";
-    if (waEl && !/^\+?\d{9,15}$/.test(phone)) {say("Enter a valid WhatsApp number."); return }
     if (!/^https:\/\/[^\s]+\.[^\s]+$/i.test($("link").value.trim())) {say("Final Link must start with https://"); return }
     if (!mediaOk) {if (!$("media").files[0]) say("Upload your image or video."); return }
     const slip = $("slip").files[0];
@@ -349,7 +345,7 @@
 
       // Take the values now: the fields are locked while uploading
       const values = {
-        business_name: $("business").value.trim(), contact_name: $("name").value.trim(), whatsapp: phone, email: $("email").value.trim(),
+        business_name: $("business").value.trim(), contact_name: $("name").value.trim(), email: $("email").value.trim(),
         goal: $("goal").value, ad_type: adType(), start_date: $("start").value,
         target_location: $("location").value, target_age: $("age").value, target_gender: $("gender").value,
         headline: $("headline").value.trim(), description: $("description").value.trim(),
