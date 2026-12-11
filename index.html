@@ -2077,6 +2077,22 @@
     .mon-x .ic { width:16px; height:16px }
     body.light .mon-x { background:rgba(0,0,0,.08) }
     .mon-showhidden { background:none; border:0; color:inherit; text-decoration:underline; padding:6px 0; font-size:13px }
+
+    /* Black and white UI: rounded boxes (no circles), red only for remove / delete icons */
+    .menu-top { display:flex; align-items:center; gap:10px; margin-bottom:10px }
+    .menu-top .menu-item { flex:1; margin:0; min-width:0 }
+    .header-search { margin:0 auto }
+    .icon-btn, .short-close, .short-mute, .short-act button, .suggest-arrow, .suggest-card .suggest-close, .mon-x, .fox-player-center { border-radius:12px }
+    .tile .tile-edit, .tile .grid-play { border-radius:8px }
+    @media(max-width:600px) { #loginBtn { border-radius:12px !important } }
+    @media(max-width:600px) { .header-search { margin:0 46px 0 0 } }
+    .notif-item { align-items:center }
+    .notif-x { background:none; border:0; padding:6px; border-radius:10px; display:flex; flex-shrink:0; color:#ef4444 }
+    .notif-x .ic { width:20px; height:20px; fill:#ef4444 }
+    .comments-input input { border-radius:12px }
+    .comments-input button { background:#fff; color:#000; border:0; width:48px; padding:0; border-radius:12px; display:flex; align-items:center; justify-content:center; flex-shrink:0 }
+    .comments-input button .ic { width:22px; height:22px }
+    body.light .comments-input button { background:#111; color:#fff }
   </style>
 </head>
 
@@ -2092,10 +2108,7 @@
         oninput="onSearchInput()" autocomplete="off">
       <div id="searchResults"></div>
     </div>
-    <button id="topAdminBtn" onclick="toggleAdminPanel()" aria-label="Management" title="Management"><svg viewBox="0 0 24 24">
-        <path
-          d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
-      </svg></button>
+    
     <div class="header-icons">
       <button onclick="goHome()"><svg viewBox="0 0 24 24">
           <path d="M12 2.5L2 12h3v9h6v-6h2v6h6v-9h3L12 2.5z" />
@@ -2122,12 +2135,10 @@
   <div id="notifPanel">
     <div class="notif-inner">
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0"><b
-          style="font-size:18px">Notifications</b><button onclick="toggleNotifPanel()"
-          style="background:#262626;color:#fff;border:0;padding:8px 14px;border-radius:10px;font-weight:700">Close</button>
+          style="font-size:18px">Notifications</b><button class="icon-btn" aria-label="Close" onclick="toggleNotifPanel()"></button>
       </div>
       <div style="display:flex;justify-content:flex-end"><button onclick="markAllRead()"
-          style="background:#262626;color:#fff;border:0;padding:6px 12px;border-radius:10px;font-size:12px">Clear
-          all</button></div>
+          style="background:#262626;color:#fff;border:0;padding:6px 12px;border-radius:10px;font-size:12px">Remove all</button></div>
       <div id="notifList"></div>
     </div>
   </div>
@@ -2141,8 +2152,7 @@
       <div id="commentsList"></div>
     </div>
     <div class="comments-input"><input id="commentsInput" placeholder="Add a comment..."
-        onkeydown="if(event.key==='Enter') sendCommentFromPanel()"><button
-        onclick="sendCommentFromPanel()">Post</button></div>
+        onkeydown="if(event.key==='Enter') sendCommentFromPanel()"><button type="button" id="commentSendBtn" aria-label="Send" onclick="sendCommentFromPanel()"></button></div>
   </div>
   <div id="adminPanel">
     <div class="admin-inner">
@@ -2238,8 +2248,12 @@
   <div id="menuPanel" class="full-panel">
     <div class="panel-inner">
       <div class="panel-head"><span>Menu</span><button class="icon-btn" aria-label="Close" onclick="closeMenu()"></button></div>
+      <div class="menu-top"><button id="topAdminBtn" onclick="closeMenu();toggleAdminPanel()" aria-label="Management" title="Management"><svg viewBox="0 0 24 24">
+        <path
+          d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
+      </svg></button>
       <button class="menu-item" onclick="closeMenu();openProfile(currentUser.id)"><img id="menuAvatar" alt="">
-        <span class="grow"><span id="menuName"></span><small id="menuHandle"></small></span></button>
+        <span class="grow"><span id="menuName"></span><small id="menuHandle"></small></span></button></div>
       <button class="menu-item" id="darkToggle" role="switch" aria-checked="true" onclick="toggleDarkMode()">
         <span class="grow">Dark mode</span><span class="switch"></span></button>
       <button class="menu-item" onclick="openEarn()"><span class="grow">Earn with MemeBox</span></button>
@@ -2664,16 +2678,27 @@
 
     /* ================= NOTIFICATIONS =================
        Seen notifications are removed: everything shown in the panel is deleted from the database right after it is displayed. */
-    async function loadNotifs() {if (!currentUser) return; const {data} = await supabaseClient.from("notifications").select("*").eq("user_id", currentUser.id).order("created_at", {ascending: false}).limit(30); notifList = data || []; let unread = notifList.filter(n => !n.is_read).length; let b = document.getElementById("notifBadge"); b.textContent = unread; b.style.display = unread ? "flex" : "none"}
-    async function purgeNotifs(ids) {
+    async function loadNotifs() {if (!currentUser) return; const {data} = await supabaseClient.from("notifications").select("*").eq("user_id", currentUser.id).order("created_at", {ascending: false}).limit(30); const gone = removedNotifIds(); notifList = (data || []).filter(n => !gone.includes(n.id)); updateNotifBadge()}
+    // Removed notifications are deleted for good. If the database refuses the delete, they are hidden on this device.
+    function removedNotifIds() {try {return JSON.parse(localStorage.getItem("mb_removed_notifs") || "[]")} catch (e) {return []}}
+    async function removeNotifs(ids) {
       ids = (ids || []).filter(Boolean);
       if (!ids.length || !currentUser) return;
       try {
         const {data, error} = await supabaseClient.from("notifications").delete().eq("user_id", currentUser.id).in("id", ids).select("id");
-        if (error || !data || data.length < ids.length) await supabaseClient.from("notifications").update({is_read: true}).eq("user_id", currentUser.id).in("id", ids);   // fallback if delete is not allowed
-      } catch (e) {console.warn("Could not remove seen notifications:", e.message)}
+        if (error || !data || data.length < ids.length) {
+          const keep = [...new Set([...removedNotifIds(), ...ids])].slice(-300);
+          try {localStorage.setItem("mb_removed_notifs", JSON.stringify(keep))} catch (e) { }
+        }
+      } catch (e) {console.warn("Could not remove notifications:", e.message)}
       notifList = notifList.filter(n => !ids.includes(n.id));
-      const b = document.getElementById("notifBadge"); b.textContent = "0"; b.style.display = "none";
+      renderNotifList(); updateNotifBadge();
+    }
+    function updateNotifBadge() {const unread = notifList.filter(n => !n.is_read).length, b = document.getElementById("notifBadge"); b.textContent = unread; b.style.display = unread ? "flex" : "none"}
+    function renderNotifList() {
+      const gone = removedNotifIds();
+      const shown = notifList.filter(n => !gone.includes(n.id));
+      document.getElementById("notifList").innerHTML = shown.length ? shown.map(n => '<div class="notif-item' + (n.is_read ? '' : ' unread') + '" onclick="openNotif(\'' + n.id + '\',\'' + (n.meme_id || '') + '\',\'' + (n.from_user_id || '') + '\',\'' + (n.type || '') + '\')"><img src="' + smallAvatar(n.from_avatar || 'foxra-logo.png') + '" onerror="this.src=\'foxra-logo.png\'"><div style="flex:1;font-size:13px"><b>' + escapeHtml(n.from_name || 'MemeBox') + '</b> ' + escapeHtml(n.message) + '<br><small style="color:#888">' + timeAgo(n.created_at) + '</small></div><button type="button" class="notif-x" aria-label="Remove notification" onclick="event.stopPropagation();removeNotifs([\'' + n.id + '\'])">' + icon("trash") + '</button></div>').join("") : '<div style="text-align:center;color:#888;padding:20px">No notifications yet</div>';
     }
     async function toggleNotifPanel() {
       const p = document.getElementById("notifPanel");
@@ -2681,13 +2706,15 @@
       if (!currentUser) {showToast("Login first"); loginWithGoogle(); return }
       pauseAllVideos();
       await loadNotifs();
-      const shown = notifList.filter(n => !n.is_read);
+      const gone = removedNotifIds(); notifList = notifList.filter(n => !gone.includes(n.id));
       p.style.display = "block"; document.body.style.overflow = "hidden";
-      document.getElementById("notifList").innerHTML = shown.length ? shown.map(n => '<div class="notif-item unread" onclick="openNotif(\'' + n.id + '\',\'' + (n.meme_id || '') + '\',\'' + (n.from_user_id || '') + '\',\'' + (n.type || '') + '\')"><img src="' + smallAvatar(n.from_avatar || 'foxra-logo.png') + '" onerror="this.src=\'foxra-logo.png\'"><div style="flex:1;font-size:13px"><b>' + escapeHtml(n.from_name || 'MemeBox') + '</b> ' + escapeHtml(n.message) + '<br><small style="color:#888">' + timeAgo(n.created_at) + '</small></div></div>').join("") : '<div style="text-align:center;color:#888;padding:20px">No notifications yet</div>';
+      renderNotifList();
+      // mark as seen (they stay in the list until you remove them)
+      const unseen = notifList.filter(n => !n.is_read).map(n => n.id);
       document.getElementById("notifBadge").style.display = "none";
-      purgeNotifs(notifList.map(n => n.id));   // they have been seen: remove them
+      if (unseen.length) {supabaseClient.from("notifications").update({is_read: true}).eq("user_id", currentUser.id).in("id", unseen).then(() => {notifList.forEach(n => {if (unseen.includes(n.id)) n.is_read = true})})}
     }
-    async function markAllRead() {if (!currentUser) return; await purgeNotifs(notifList.map(n => n.id)); document.getElementById("notifList").innerHTML = '<div style="text-align:center;color:#888;padding:20px">No notifications yet</div>'}
+    async function markAllRead() {if (!currentUser) return; if (!notifList.length) return; if (!confirm("Remove all notifications?")) return; await removeNotifs(notifList.map(n => n.id))}
     async function openNotif(id, memeId, fromId, type) {document.getElementById("notifPanel").style.display = "none"; document.body.style.overflow = ""; if (type === "monetize_request" && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("monetize")} else if (type === "verify_request" && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("ocp")} else if ((type === "ad_request" || type === "ad_remove" || type === "ad_report") && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("ads")} else if (memeId && memeId !== 'null' && memeId !== '') openDetail(memeId); else if (fromId) openProfile(fromId)}
     async function sendNotifToFollowers(meme) {if (!currentUser) return; const {data: followers} = await supabaseClient.from("follows").select("follower_id").eq("following_id", currentUser.id); if (!followers || !followers.length) return; const {data: prof} = await supabaseClient.from("profiles").select("*").eq("user_id", currentUser.id).maybeSingle(); for (let f of followers) {await supabaseClient.from("notifications").insert({user_id: f.follower_id, from_user_id: currentUser.id, from_name: prof?.display_name || currentUser.email.split("@")[0], from_avatar: prof?.avatar_url || "foxra-logo.png", type: "new_post", message: "posted a new " + (meme.category || 'Meme') + " post", meme_id: meme.id})} }
     // Someone followed you: send an automatic notification with their name and avatar
@@ -3341,6 +3368,7 @@
       chevR: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
       person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
       bookmark: 'M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z',
+      send: 'M2.01 21L23 12 2.01 3 2 10l15 2-15 2z',
       edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
       trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
       check: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
@@ -3583,7 +3611,8 @@
     function applyTheme(dark) {document.body.classList.toggle("light", !dark); document.getElementById("darkToggle").setAttribute("aria-checked", String(dark))}
     function toggleDarkMode() {const dark = document.body.classList.contains("light"); applyTheme(dark); try {localStorage.setItem("memebox_theme", dark ? "dark" : "light")} catch (e) { } }
     try {applyTheme(localStorage.getItem("memebox_theme") !== "light")} catch (e) { }
-    document.querySelectorAll(".full-panel .icon-btn, .short-close").forEach(b => b.innerHTML = icon("close"));
+    document.querySelectorAll(".full-panel .icon-btn, #notifPanel .icon-btn, .short-close").forEach(b => b.innerHTML = icon("close"));
+    document.getElementById("commentSendBtn").innerHTML = icon("send");
 
     /* ================= EARN / MONETIZATION ================= */
     let targets = {monetize_followers: 1000, monetize_views: 10000, verify_followers: 10000};   // admin can change; the database enforces them
