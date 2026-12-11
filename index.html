@@ -2047,6 +2047,36 @@
     .feed-links { text-align:center; font-size:13px; padding:0 12px 16px; color:var(--muted) }
     .feed-links a { color:inherit; margin:0 8px }
     .ad-admin-media { width:100%; max-height:260px; object-fit:contain; background:#000; border-radius:8px; margin:8px 0 }
+
+    /* Profile: share icon top right, edit pen on own posts, mobile scroll room above the bottom bar */
+    #profileScreen:not(.overlay) { position:relative }
+    .profile-share-ic { position:absolute; top:8px; right:12px; z-index:2 }
+    .profile-share-ic .ic { width:20px; height:20px }
+    .tile .tile-edit { position:absolute; left:6px; top:6px; width:28px; height:28px; border-radius:50%; background:rgba(0,0,0,.6); color:#fff; display:flex; align-items:center; justify-content:center; cursor:pointer; pointer-events:auto; z-index:2; -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px) }
+    .tile .tile-edit .ic { width:16px; height:16px }
+    @media(max-width:600px) { #profileScreen { padding-bottom:110px } #profileScreen.overlay { padding-bottom:40px } }
+    #profileScreen { touch-action:pan-y }
+    /* Edit post popup (background is blurred) */
+    #editPostModal, #adReportModal { display:none; position:fixed; inset:0; z-index:520; background:rgba(0,0,0,.45); -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px); align-items:center; justify-content:center; padding:16px }
+    #editPostModal.open, #adReportModal.open { display:flex }
+    #editPostModal textarea { height:90px }
+    /* Management button + panel: system theme, no colours */
+    #topAdminBtn { width:36px; height:36px; padding:0; gap:0; justify-content:center; background:#262626; border:1px solid #333; color:#fff; border-radius:10px; flex-shrink:0 }
+    #topAdminBtn svg { width:20px; height:20px }
+    #topAdminBtn svg path { fill:#fff }
+    body.light #topAdminBtn { background:#e2e2e2; border-color:#ccc }
+    body.light #topAdminBtn svg path { fill:#111 }
+    .admin-title { color:inherit }
+    /* Ad report + admin close */
+    .ad-top-right { display:flex; align-items:center; gap:8px }
+    .ad-report { background:none; border:0; color:inherit; padding:2px; display:flex; opacity:.8 }
+    .ad-report .ic { width:18px; height:18px }
+    .short-ad .short-actions { bottom:calc(210px + env(safe-area-inset-bottom)) }
+    .mon-card { position:relative }
+    .mon-x { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:inherit; display:flex; align-items:center; justify-content:center; padding:0 }
+    .mon-x .ic { width:16px; height:16px }
+    body.light .mon-x { background:rgba(0,0,0,.08) }
+    .mon-showhidden { background:none; border:0; color:inherit; text-decoration:underline; padding:6px 0; font-size:13px }
   </style>
 </head>
 
@@ -2062,10 +2092,10 @@
         oninput="onSearchInput()" autocomplete="off">
       <div id="searchResults"></div>
     </div>
-    <button id="topAdminBtn" onclick="toggleAdminPanel()"><svg viewBox="0 0 24 24">
+    <button id="topAdminBtn" onclick="toggleAdminPanel()" aria-label="Management" title="Management"><svg viewBox="0 0 24 24">
         <path
           d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z" />
-      </svg>Admin</button>
+      </svg></button>
     <div class="header-icons">
       <button onclick="goHome()"><svg viewBox="0 0 24 24">
           <path d="M12 2.5L2 12h3v9h6v-6h2v6h6v-9h3L12 2.5z" />
@@ -2116,8 +2146,7 @@
   </div>
   <div id="adminPanel">
     <div class="admin-inner">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b class="admin-title">Admin
-          Panel</b><button onclick="toggleAdminPanel()"
+      <div style="display:flex;justify-content:space-between;align-items:center"><b class="admin-title">Management</b><button onclick="toggleAdminPanel()"
           style="background:#262626;color:#fff;border:0;padding:8px 14px;border-radius:10px;font-weight:700">Close</button>
       </div>
       <input id="adminSearchInput" placeholder="Search posts by title, hashtag, user..." oninput="renderAdminSearch()">
@@ -2248,7 +2277,7 @@
     <div class="filter-row">
       <button class="filter-btn active" onclick="setFilter('all',this)">For You</button>
       <button class="filter-btn" onclick="setFilter('liked',this)">Top</button>
-      <button class="filter-btn" onclick="setFilter('saved',this)">Saved</button>
+      <button class="filter-btn" onclick="setFilter('following',this)">Following</button>
     </div>
     <div id="newPostBanner" class="new-post-banner" onclick="loadMemes()"><svg viewBox="0 0 24 24">
         <path
@@ -2301,6 +2330,40 @@
       <textarea id="editBio" placeholder="Bio..." maxlength="150"></textarea>
       <div class="modal-row"><button class="btn-cancel" onclick="closeEditModal()">Cancel</button><button
           class="btn-post" id="saveProfileBtn" onclick="saveProfile()">Save</button></div>
+    </div>
+  </div>
+
+  <div id="editPostModal">
+    <div class="modal-box">
+      <h3>Edit Post</h3>
+      <label class="field-label" for="epCaption">Title</label>
+      <textarea id="epCaption" maxlength="1000" placeholder="Title..."></textarea>
+      <label class="field-label" for="epCategory">Meme Category</label>
+      <select id="epCategory">
+        <option>Relatable</option>
+        <option>Dank</option>
+        <option>Classic Image Macros</option>
+        <option>Reaction</option>
+        <option>Dark Meme</option>
+        <option>Political</option>
+        <option>Roasting</option>
+      </select>
+      <div class="modal-row"><button class="btn-cancel" onclick="closeEditPost()">Cancel</button><button class="btn-post" id="epSave" onclick="saveEditPost()">Save</button></div>
+    </div>
+  </div>
+
+  <div id="adReportModal">
+    <div class="modal-box">
+      <h3>Report Ad</h3>
+      <p style="color:#aaa;font-size:13px">Why are you reporting this ad?</p>
+      <select id="adReportReason">
+        <option>Scam / Fraud</option>
+        <option>Misleading</option>
+        <option>Inappropriate</option>
+        <option>Spam</option>
+        <option>Other</option>
+      </select>
+      <div class="modal-row"><button class="btn-cancel" onclick="closeAdReport()">Cancel</button><button class="btn-post" onclick="submitAdReport()">Send Report</button></div>
     </div>
   </div>
 
@@ -2409,6 +2472,7 @@
     let myProfile = null;
     let pendingRoutePostId = null;
     let pendingRouteProfile = null;
+    let pendingRouteEditId = null;
     let feedOrder = [];   // stable order of the home feed: new posts are only ever added at the bottom
 
     function postUrl(id) {return POST_BASE + encodeURIComponent(id)}
@@ -2435,6 +2499,13 @@
       if (h.indexOf("=") !== -1 || h.indexOf("&") !== -1) return null;   // e.g. the Google login token
       if (!h) return null;
       try {return decodeURIComponent(h)} catch (e) {return h}
+    }
+    function readEditIdFromUrl() {
+      const rel = relPath();
+      if (rel.indexOf("edit/") !== 0) return null;
+      let id = rel.slice(5).replace(/\/+$/, "");
+      try {id = decodeURIComponent(id)} catch (e) { }
+      return id || null;
     }
     function readProfileUsernameFromUrl() {
       let u = null;
@@ -2617,7 +2688,7 @@
       purgeNotifs(notifList.map(n => n.id));   // they have been seen: remove them
     }
     async function markAllRead() {if (!currentUser) return; await purgeNotifs(notifList.map(n => n.id)); document.getElementById("notifList").innerHTML = '<div style="text-align:center;color:#888;padding:20px">No notifications yet</div>'}
-    async function openNotif(id, memeId, fromId, type) {document.getElementById("notifPanel").style.display = "none"; document.body.style.overflow = ""; if (type === "monetize_request" && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("monetize")} else if (type === "verify_request" && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("ocp")} else if ((type === "ad_request" || type === "ad_remove") && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("ads")} else if (memeId && memeId !== 'null' && memeId !== '') openDetail(memeId); else if (fromId) openProfile(fromId)}
+    async function openNotif(id, memeId, fromId, type) {document.getElementById("notifPanel").style.display = "none"; document.body.style.overflow = ""; if (type === "monetize_request" && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("monetize")} else if (type === "verify_request" && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("ocp")} else if ((type === "ad_request" || type === "ad_remove" || type === "ad_report") && isAdmin()) {if (document.getElementById("adminPanel").style.display !== "block") toggleAdminPanel(); showAdminTab("ads")} else if (memeId && memeId !== 'null' && memeId !== '') openDetail(memeId); else if (fromId) openProfile(fromId)}
     async function sendNotifToFollowers(meme) {if (!currentUser) return; const {data: followers} = await supabaseClient.from("follows").select("follower_id").eq("following_id", currentUser.id); if (!followers || !followers.length) return; const {data: prof} = await supabaseClient.from("profiles").select("*").eq("user_id", currentUser.id).maybeSingle(); for (let f of followers) {await supabaseClient.from("notifications").insert({user_id: f.follower_id, from_user_id: currentUser.id, from_name: prof?.display_name || currentUser.email.split("@")[0], from_avatar: prof?.avatar_url || "foxra-logo.png", type: "new_post", message: "posted a new " + (meme.category || 'Meme') + " post", meme_id: meme.id})} }
     // Someone followed you: send an automatic notification with their name and avatar
     async function sendFollowNotif(targetId) {
@@ -2660,7 +2731,7 @@
 
     function getAdminFiltered() {const q = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase(); if (!q) return memes; return memes.filter(m => {const hay = ((m.caption || "") + " " + (m.user_name || "") + " " + (m.category || "") + " " + (m.user_email || "") + " " + ((profileCache[m.user_id] || {}).username || "")).toLowerCase(); const tags = (m.caption || "").match(/#\w+/g) || []; const tagHay = tags.join(" ").toLowerCase(); return hay.includes(q) || tagHay.includes(q) || ("#" + q).includes(q) || q.split(" ").every(w => hay.includes(w))})}
     function renderAdminList() {const list = getAdminFiltered(); document.getElementById("adminStats").innerHTML = 'Showing: <b style="color:#fff">' + list.length + '</b> / ' + memes.length + ' posts | Likes: <b style="color:#fff">' + memes.reduce((a, m) => a + (m.likes_count || 0), 0) + '</b>'; document.getElementById("adminList").innerHTML = list.slice(0, 100).map(m => '<div class="admin-item"><div class="admin-thumb">' + (isVideoPost(m) ? '<video src="' + escapeHtml(m.image_url) + '#t=0.1" muted preload="metadata"></video>' : '<img src="' + escapeHtml(m.image_url) + '">') + '</div><div class="admin-info"><b>' + escapeHtml(m.user_name || "user") + staffBadgeSmall(m.user_email || (currentUser && m.user_id === currentUser.id ? currentUser.email : '')) + '</b>' + (handleHTML(m.user_id) ? ' <span style="color:#888">' + handleHTML(m.user_id) + '</span>' : '') + '<br><span style="color:#888">' + escapeHtml((m.caption || "").slice(0, 80)) + ' - ' + (m.category || 'Meme') + ' - ' + (m.views || 0) + ' views</span><br><span style="color:#555;font-size:11px">ID: ' + escapeHtml(String(m.id)) + '</span></div><button class="admin-del" onclick="openDeleteModal(\'' + m.id + '\')">Delete</button></div>').join("") || "No posts found for this search"}
-    function showAdminTab(t) {if (!isAdmin() && t !== "reports") {showToast("Team access only"); return } adminTab = t; document.getElementById("adminSearchInput").placeholder = t === "reports" ? "Search reports, reporter, post owner, reason..." : t === "monetize" || t === "ocp" ? "Search name, username, email..." : t === "ads" ? "Search business, name, email, status..." : "Search posts by title, hashtag, user..."; Object.entries({posts: ["tabPosts", "adminList"], reports: ["tabReports", "adminReports"], roles: ["tabRoles", "adminRoles"], monetize: ["tabMonetize", "adminMonetize"], ocp: ["tabOcp", "adminOcp"], ads: ["tabAds", "adminAds"]}).forEach(([k, [tab, panel]]) => {const b = document.getElementById(tab); b.style.display = (!isAdmin() && k !== "reports") ? "none" : "block"; b.style.background = t === k ? "var(--accent)" : "#262626"; b.style.color = t === k ? "#24170b" : "#fff"; document.getElementById(panel).style.display = t === k ? "block" : "none"}); document.getElementById("adminUploadSettings").style.display = isAdmin() ? "block" : "none"; if (t === "posts") renderAdminList(); if (t === "reports") loadAdminReports(); if (t === "roles") renderAdminRoles(); if (t === "monetize") loadMonetizeRequests(); if (t === "ocp") loadVerifyRequests(); if (t === "ads") loadAdRequests(); const showTargets = isAdmin() && (t === "monetize" || t === "ocp"); document.getElementById("adminTargets").style.display = showTargets ? "block" : "none"; if (showTargets) fillTargets()}
+    function showAdminTab(t) {if (!isAdmin() && t !== "reports") {showToast("Team access only"); return } adminTab = t; document.getElementById("adminSearchInput").placeholder = t === "reports" ? "Search reports, reporter, post owner, reason..." : t === "monetize" || t === "ocp" ? "Search name, username, email..." : t === "ads" ? "Search business, name, email, status..." : "Search posts by title, hashtag, user..."; Object.entries({posts: ["tabPosts", "adminList"], reports: ["tabReports", "adminReports"], roles: ["tabRoles", "adminRoles"], monetize: ["tabMonetize", "adminMonetize"], ocp: ["tabOcp", "adminOcp"], ads: ["tabAds", "adminAds"]}).forEach(([k, [tab, panel]]) => {const b = document.getElementById(tab); b.style.display = (!isAdmin() && k !== "reports") ? "none" : "block"; const dk = !document.body.classList.contains("light"); b.style.background = t === k ? (dk ? "#fff" : "#111") : (dk ? "#262626" : "#e2e2e2"); b.style.color = t === k ? (dk ? "#000" : "#fff") : (dk ? "#fff" : "#111"); document.getElementById(panel).style.display = t === k ? "block" : "none"}); document.getElementById("adminUploadSettings").style.display = isAdmin() ? "block" : "none"; if (t === "posts") renderAdminList(); if (t === "reports") loadAdminReports(); if (t === "roles") renderAdminRoles(); if (t === "monetize") loadMonetizeRequests(); if (t === "ocp") loadVerifyRequests(); if (t === "ads") loadAdRequests(); const showTargets = isAdmin() && (t === "monetize" || t === "ocp"); document.getElementById("adminTargets").style.display = showTargets ? "block" : "none"; if (showTargets) fillTargets()}
     async function renderAdminRoles() {if (!isAdmin()) return; await loadMemberRoles(); const root = document.getElementById("adminRoleList"); const rows = Object.entries(memberRoleMap).sort((a, b) => a[0].localeCompare(b[0])); root.innerHTML = rows.length ? rows.map(([email, role]) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #262626;font-size:12px"><span style="min-width:0;overflow-wrap:anywhere">' + escapeHtml(email) + '<br><b style="color:var(--accent)">' + escapeHtml(role) + '</b></span><div style="display:flex;gap:6px;flex-shrink:0"><button onclick="prefillMemberRole(\'' + escapeHtml(email).replace(/'/g, "&#39;") + '\',\'' + escapeHtml(role) + '\')" style="background:#262626;color:#fff;border:0;padding:7px 10px;border-radius:8px">Edit</button><button onclick="removeMemberRole(\'' + escapeHtml(email).replace(/'/g, "&#39;") + '\')" style="background:#7f1d1d;color:#fff;border:0;padding:7px 10px;border-radius:8px">Remove</button></div></div>').join('') : '<div style="color:#888;font-size:12px;padding:8px 0">No member roles assigned yet.</div>'}
     function prefillMemberRole(email, role) {document.getElementById("roleEmailInput").value = email; document.getElementById("roleSelect").value = role}
     async function removeMemberRole(email) {if (!isAdmin()) {showToast("Admin only"); return } if (!confirm("Remove the role from " + email + "?")) return; try {const {error} = await supabaseClient.from("user_roles").delete().eq("email", email.toLowerCase().trim()); if (error) throw error; await loadMemberRoles(); renderAdminRoles(); renderFeed(); if (currentProfileId) openProfile(currentProfileId); if (document.getElementById("roleEmailInput").value.trim().toLowerCase() === email.toLowerCase()) document.getElementById("roleSelect").value = ""; showToast("Role removed")} catch (e) {alert("Could not remove role. Check the user_roles SQL setup and Supabase policies. " + e.message)} }
@@ -2892,6 +2963,13 @@
         const found = memes.find(x => String(x.id) === String(id));
         if (found) openDetail(found.id, {noRoute: true}); else showToast("This post was not found or was deleted");
       }
+      // Open an edit link (.../feed/edit/POSTID): own profile + edit popup
+      if (pendingRouteEditId) {
+        const id = pendingRouteEditId; pendingRouteEditId = null;
+        const found = memes.find(x => String(x.id) === String(id));
+        if (found && currentUser && found.user_id === currentUser.id) {await openProfile(currentUser.id, {noRoute: true}); openEditPost(found.id, {noRoute: true})}
+        else {replaceRoute(""); showToast("You can only edit your own posts")}
+      }
       // Open a shared profile link (…/feed/profile/@username)
       if (pendingRouteProfile) {
         const u = pendingRouteProfile; pendingRouteProfile = null;
@@ -2904,6 +2982,7 @@
       if (q) list = list.filter(m => (m.caption || "").toLowerCase().includes(q) || (m.user_name || "").toLowerCase().includes(q) || ((profileCache[m.user_id] || {}).username || "").toLowerCase().includes(q));
       if (showSavedOnly) list = list.filter(m => m.saved);
       if (currentFilter === 'saved') list = list.filter(m => m.saved);
+      if (currentFilter === 'following') list = list.filter(m => followingSet.has(m.user_id));
       if (currentFilter === 'liked') list.sort((a, b) => (b.likes_count || 0) - (a.likes_count || 0));
       else {
         // stable order: new posts always come after the older ones
@@ -2913,7 +2992,7 @@
       }
       return list;
     }
-    function setFilter(f, btn) {currentFilter = f; showSavedOnly = false; document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); savedBtn.classList.remove('active'); renderFeed()}
+    function setFilter(f, btn) {if (f === 'following' && !currentUser) {showToast('Login first'); loginWithGoogle(); return } currentFilter = f; showSavedOnly = false; document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active'); savedBtn.classList.remove('active'); renderFeed()}
     function toggleSavedFilter() {showSavedOnly = !showSavedOnly; savedBtn.classList.toggle('active', showSavedOnly); renderFeed()}
     function timeAgo(ts) {if (!ts) return "Just now"; let s = String(ts).trim(); if (!/[zZ]|[+-]\d{2}:?\d{2}$/.test(s)) s = s.replace(" ", "T") + "Z"; else s = s.replace(" ", "T"); let t = new Date(s).getTime(); if (isNaN(t)) return "Just now"; let d = Date.now() - t; if (d < 0) d = 0; if (d < 60000) return "Just now"; let m = Math.floor(d / 60000); if (m < 60) return m + "m ago"; let h = Math.floor(d / 3600000); if (h < 24) return h + "h ago"; return Math.floor(h / 24) + "d ago"}
     // 1,000 = 1K · 100,000 = 100K · 1,500 = 1.5K · 1,000,000 = 1M
@@ -2995,7 +3074,7 @@
     // Profile grid tile with the view count (eye icon) at the bottom
     function tileHTML(p, handler) {
       const url = escapeHtml(p.image_url || "");
-      return '<button type="button" class="tile" aria-label="Open meme" onclick="' + handler + '(\'' + p.id + '\')">' + (isVideoPost(p) ? '<video src="' + url + '#t=0.1" muted playsinline preload="metadata"></video><span class="grid-play">' + foxIcon('play') + '</span>' : '<img src="' + url + '" loading="lazy" alt="">') + '<span class="tile-views">' + eyeIcon() + formatViews(p.views) + '</span></button>';
+      return '<button type="button" class="tile" aria-label="Open meme" onclick="' + handler + '(\'' + p.id + '\')">' + (isVideoPost(p) ? '<video src="' + url + '#t=0.1" muted playsinline preload="metadata"></video><span class="grid-play">' + foxIcon('play') + '</span>' : '<img src="' + url + '" loading="lazy" alt="">') + (handler === "openFromProfile" && currentUser && p.user_id === currentUser.id ? '<span class="tile-edit" role="button" tabindex="0" aria-label="Edit post" onclick="event.stopPropagation();openEditPost(\'' + p.id + '\')">' + icon("edit") + '</span>' : '') + '<span class="tile-views">' + eyeIcon() + formatViews(p.views) + '</span></button>';
     }
     function createPost(m) {
       const div = document.createElement("div"); div.className = "post"; div.id = "post-" + m.id;
@@ -3059,7 +3138,7 @@
         homeScreen.style.display = empty ? "none" : "block";
       }
       feedEl.innerHTML = "";
-      if (!list.length) {feedEl.innerHTML = '<div class="empty-feed">No posts yet</div>'; return }
+      if (!list.length) {feedEl.innerHTML = '<div class="empty-feed">' + (currentFilter === "following" ? "No posts from people you follow yet" : "No posts yet") + '</div>'; return }
       const banners = runningAds("banner");
       list.forEach((m, i) => {
         feedEl.appendChild(createPost(m));
@@ -3148,11 +3227,12 @@
       const totalLikes = userPosts.reduce((a, p) => a + (p.likes_count || 0), 0);
       const totalViews = userPosts.reduce((a, p) => a + (p.views || 0), 0);
       const totalsHTML = '<div class="profile-totals"><div><b>' + formatViews(totalLikes) + '</b><span>Total Likes</span></div><div><b>' + formatViews(totalViews) + '</b><span>Total Views</span></div></div>';
-      const shareBtn = prof.username ? '<button class="btn-share" onclick="shareProfile(\'' + escapeHtml(prof.username) + '\')">Share Profile</button>' : '';
+      const shareBtn = '';
+      const shareIc = prof.username ? '<button type="button" class="icon-btn profile-share-ic" aria-label="Share profile" onclick="shareProfile(\'' + escapeHtml(prof.username) + '\')">' + icon("share") + '</button>' : '';
       const fcRes = await supabaseClient.from("follows").select("*", {count: "exact", head: true}).eq("following_id", userId);
       const fgRes = await supabaseClient.from("follows").select("*", {count: "exact", head: true}).eq("follower_id", userId);
       let isF = followingSet.has(userId); const isMe = currentUser && currentUser.id === userId;
-      document.getElementById("profileContent").innerHTML = '<div class="profile-top"><img src="' + smallAvatar(prof.avatar_url || 'foxra-logo.png') + '"><div class="profile-stats"><div><b>' + userPosts.length + '</b><span>Posts</span></div><div onclick="showFollowList(\'followers\',\'' + userId + '\')" style="cursor:pointer"><b>' + (fcRes.count || 0) + '</b><span>Followers</span></div><div onclick="showFollowList(\'following\',\'' + userId + '\')" style="cursor:pointer"><b>' + (fgRes.count || 0) + '</b><span>Following</span></div></div></div><div class="profile-name">' + escapeHtml(prof.display_name) + ' ' + staffBadgeHTML(userEmail) + '</div>' + (prof.username ? '<div class="profile-handle">@' + escapeHtml(prof.username) + '</div>' : '') + '<div class="profile-bio">' + escapeHtml(prof.bio || "") + '</div>' + totalsHTML + '<div class="profile-btns">' + (isMe ? '<button class="btn-edit" onclick="openEditModal()">Edit Profile</button><button class="btn-logout" onclick="logout()">Logout</button><button class="btn-delete-account" onclick="openDeleteAccountModal()">Delete Account</button>' : currentUser ? '<button class="' + (isF ? 'btn-following' : 'btn-follow') + '" onclick="toggleFollow(\'' + userId + '\')">' + (isF ? 'Following' : 'Follow') + '</button>' : '<button class="btn-follow" onclick="loginWithGoogle()">Follow</button>') + shareBtn + '</div>';
+      document.getElementById("profileContent").innerHTML = shareIc + '<div class="profile-top"><img src="' + smallAvatar(prof.avatar_url || 'foxra-logo.png') + '"><div class="profile-stats"><div><b>' + userPosts.length + '</b><span>Posts</span></div><div onclick="showFollowList(\'followers\',\'' + userId + '\')" style="cursor:pointer"><b>' + (fcRes.count || 0) + '</b><span>Followers</span></div><div onclick="showFollowList(\'following\',\'' + userId + '\')" style="cursor:pointer"><b>' + (fgRes.count || 0) + '</b><span>Following</span></div></div></div><div class="profile-name">' + escapeHtml(prof.display_name) + ' ' + staffBadgeHTML(userEmail) + '</div>' + (prof.username ? '<div class="profile-handle">@' + escapeHtml(prof.username) + '</div>' : '') + '<div class="profile-bio">' + escapeHtml(prof.bio || "") + '</div>' + totalsHTML + '<div class="profile-btns">' + (isMe ? '<button class="btn-edit" onclick="openEditModal()">Edit Profile</button><button class="btn-logout" onclick="logout()">Logout</button><button class="btn-delete-account" onclick="openDeleteAccountModal()">Delete Account</button>' : currentUser ? '<button class="' + (isF ? 'btn-following' : 'btn-follow') + '" onclick="toggleFollow(\'' + userId + '\')">' + (isF ? 'Following' : 'Follow') + '</button>' : '<button class="btn-follow" onclick="loginWithGoogle()">Follow</button>') + shareBtn + '</div>';
       document.getElementById("profileGrid").innerHTML = userPosts.map(p => tileHTML(p, "openFromProfile")).join("") || '<div style="grid-column:1/-1;text-align:center;color:#888;padding:30px">No posts yet</div>';
       profileScreen.scrollTop = 0;
       window.scrollTo({top: 0});
@@ -3261,6 +3341,7 @@
       chevR: 'M10 6L8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z',
       person: 'M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z',
       bookmark: 'M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z',
+      edit: 'M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a.996.996 0 0 0 0-1.41l-2.34-2.34a.996.996 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z',
       trash: 'M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
       check: 'M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z',
       volume: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z',
@@ -3273,6 +3354,9 @@
     function replaceRoute(path) {try {history.replaceState(history.state, "", BASE_PATH + (path || ""))} catch (e) { } }
     function syncToUrl() {
       closeMenu(); closeEarn(); closeCreator(); closeMyAds(); closeCommentsPanel();
+      const eid = readEditIdFromUrl();
+      if (eid) {if (!editPostId) openEditPost(eid, {noRoute: true}); return }
+      if (editPostId) closeEditPost(true);
       const u = readProfileUsernameFromUrl();
       if (u) {openProfileByUsername(u, {noRoute: true}); return }
       const id = readPostIdFromUrl();
@@ -3284,6 +3368,38 @@
       if (isShortsOpen()) closeShortsUI(); else {currentProfileId = null; renderFeed()}
     }
     window.addEventListener("popstate", syncToUrl);
+
+    /* ================= EDIT OWN POST (URL: /feed/edit/POSTID) ================= */
+    let editPostId = null;
+    function openEditPost(id, opts) {
+      const m = memes.find(x => String(x.id) === String(id));
+      if (!currentUser || !m || m.user_id !== currentUser.id) {showToast("You can only edit your own posts"); if (opts && opts.noRoute) replaceRoute(""); return }
+      editPostId = m.id;
+      document.getElementById("epCaption").value = m.caption || "";
+      document.getElementById("epCategory").value = m.category || "Relatable";
+      document.getElementById("epSave").disabled = false;
+      document.getElementById("editPostModal").classList.add("open");
+      if (!opts || !opts.noRoute) setRoute("edit/" + encodeURIComponent(m.id));
+    }
+    function closeEditPost(fromUrl) {
+      if (!editPostId) return;
+      editPostId = null;
+      document.getElementById("editPostModal").classList.remove("open");
+      if (fromUrl) return;
+      if (history.state && history.state.mb) history.back();
+      else replaceRoute(currentProfileData && currentProfileData.username ? "profile/@" + encodeURIComponent(currentProfileData.username) : "");
+    }
+    async function saveEditPost() {
+      const m = memes.find(x => String(x.id) === String(editPostId)); if (!m) return;
+      const caption = document.getElementById("epCaption").value.trim(), category = document.getElementById("epCategory").value;
+      const btn = document.getElementById("epSave"); btn.disabled = true;
+      const {error} = await supabaseClient.rpc("edit_meme", {p_id: String(m.id), new_caption: caption, new_category: category});
+      btn.disabled = false;
+      if (error) {showToast("Could not save: " + error.message); return }
+      m.caption = caption; m.category = category;
+      closeEditPost(); showToast("Post updated");
+      loadMemes();
+    }
 
     /* ================= SHORTS FEED ================= */
     const shortsView = document.getElementById("shortsView"), shortsFeed = document.getElementById("shortsFeed");
@@ -3688,8 +3804,9 @@
     const bannerObserver = new IntersectionObserver(entries => entries.forEach(en => {if (en.isIntersecting && en.intersectionRatio >= 0.5) countAdView(en.target.dataset.ad)}), {threshold: 0.5});
     function createBanner(a) {
       const el = document.createElement("div"); el.className = "ad-card"; el.dataset.ad = a.id;
-      el.innerHTML = '<div class="ad-top"><span>' + escapeHtml(a.business_name) + '</span><span class="ad-label">Sponsored / Ad</span></div>'
+      el.innerHTML = '<div class="ad-top"><span>' + escapeHtml(a.business_name) + '</span><span class="ad-top-right"><span class="ad-label">Sponsored / Ad</span><button type="button" class="ad-report" aria-label="Report ad">' + icon("flag") + '</button></span></div>'
         + '<a href="' + adLink(a) + '" target="_blank" rel="noopener noreferrer sponsored"><img src="' + escapeHtml(a.media_url) + '" loading="lazy" alt="' + escapeHtml(a.headline) + '"></a>' + adCopy(a);
+      el.querySelector(".ad-report").onclick = () => openAdReport(a.id);
       bannerObserver.observe(el);
       return el;
     }
@@ -3697,11 +3814,22 @@
       const el = document.createElement("section"); el.className = "short short-ad"; el.dataset.ad = a.id;
       const url = escapeHtml(a.media_url);
       el.innerHTML = (a.media_type === "video" ? '<video class="short-media" src="' + url + '" loop playsinline webkit-playsinline preload="metadata"></video>' : '<img class="short-media" src="' + url + '" loading="lazy" alt="Advertisement">')
-        + '<span class="ad-label">Sponsored / Ad</span><div class="short-info"><div style="font-weight:800;margin-bottom:4px">' + escapeHtml(a.business_name) + '</div>' + adCopy(a) + '</div>';
+        + '<span class="ad-label">Sponsored / Ad</span><div class="short-actions"><div class="short-act"><button type="button" class="s-ad-report" aria-label="Report ad">' + icon("flag") + '</button></div></div><div class="short-info"><div style="font-weight:800;margin-bottom:4px">' + escapeHtml(a.business_name) + '</div>' + adCopy(a) + '</div>';
       const video = el.querySelector("video");
       if (video) video.onclick = () => {if (video.paused) video.play().catch(() => { }); else video.pause()};
+      el.querySelector(".s-ad-report").onclick = () => openAdReport(a.id);
       addAmbient(el, el.querySelector(".short-media"));
       return el;
+    }
+
+    let reportAdId = null;
+    function openAdReport(id) {if (!currentUser) {showToast("Login to report"); loginWithGoogle(); return } reportAdId = id; document.getElementById("adReportModal").classList.add("open")}
+    function closeAdReport() {document.getElementById("adReportModal").classList.remove("open"); reportAdId = null}
+    async function submitAdReport() {
+      if (!reportAdId) return;
+      const {error} = await supabaseClient.rpc("report_ad", {p_ad: reportAdId, p_reason: document.getElementById("adReportReason").value});
+      closeAdReport();
+      showToast(error ? "Could not send report: " + error.message : "Report sent. Thank you");
     }
 
     /* ---------- Your Ads (the advertiser) ---------- */
@@ -3753,7 +3881,9 @@
     }
 
     /* ---------- Admin: Ads tab (owner + Team only) ---------- */
-    let adRequests = [];
+    let adRequests = [], adReportsBy = {}, showHiddenAds = false;
+    function hiddenAdIds() {try {return JSON.parse(localStorage.getItem("mb_hidden_adreq") || "[]")} catch (e) {return []}}
+    function setHiddenAdIds(list) {try {localStorage.setItem("mb_hidden_adreq", JSON.stringify(list))} catch (e) { }}
     async function loadAdRequests() {
       if (!isAdmin()) return;
       const root = document.getElementById("adminAds");
@@ -3762,6 +3892,9 @@
       const {data, error} = await supabaseClient.from("ad_requests").select("*").order("created_at", {ascending: false});
       if (error) {root.innerHTML = '<div style="padding:12px">Could not load ads: ' + escapeHtml(error.message) + '</div>'; return }
       adRequests = data || [];
+      adReportsBy = {};
+      const rep = await supabaseClient.from("ad_reports").select("ad_id,reason");
+      (rep.data || []).forEach(r => {(adReportsBy[r.ad_id] = adReportsBy[r.ad_id] || []).push(r.reason)});
       // Slips are private: make a link that works for one hour
       await Promise.all(adRequests.map(async a => {const r = await supabaseClient.storage.from("ad-slips").createSignedUrl(a.slip_path, 3600); a.slip_url = r.data?.signedUrl || ""}));
       if (adminTab === "ads") renderAdRequests();
@@ -3769,7 +3902,8 @@
     function adOrder(a) {return a.removal_requested_at ? 0 : a.status === "PENDING" ? 1 : 2}
     function renderAdRequests() {
       const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase();
-      const rows = adRequests.filter(a => !q || [a.business_name, a.contact_name, a.email, a.status, a.headline].join(" ").toLowerCase().includes(q))
+      const hid = hiddenAdIds();
+      const rows = adRequests.filter(a => (showHiddenAds || !hid.includes(a.id)) && (!q || [a.business_name, a.contact_name, a.email, a.status, a.headline].join(" ").toLowerCase().includes(q)))
         .sort((a, b) => adOrder(a) - adOrder(b));
       document.getElementById("adminStats").textContent = "Showing: " + rows.length + " / " + adRequests.length + " ads";
       const root = document.getElementById("adminAds");
@@ -3777,13 +3911,22 @@
       root.innerHTML = rows.map(a => {
         const info = [["Name", a.contact_name], ["Goal", a.goal], ["Ad type", (a.ad_type === "banner" ? "Banner" : "Post Ad") + " - Rs. " + a.price], ["Requested dates", a.start_date + " to " + a.end_date], ["Target", a.target_location + ", " + a.target_age + ", " + a.target_gender], ["Headline", a.headline], ["Description", a.description], ["Button", a.button_text], ["Link", a.final_link], ["Submitted", when(a.created_at)], ["Views", Number(a.views || 0)]];
         if (a.starts_at) info.push(["Live", when(a.starts_at) + " to " + when(a.ends_at)]);
-        return '<div class="mon-card" data-id="' + escapeHtml(a.id) + '"><b style="font-size:15px">' + escapeHtml(a.business_name) + '</b> · <b>' + escapeHtml(a.status) + '</b>'
+        const reps = adReportsBy[a.id] || [];
+        return '<div class="mon-card" data-id="' + escapeHtml(a.id) + '"><button type="button" class="mon-x" aria-label="Close" data-close="1">' + icon("close") + '</button><b style="font-size:15px">' + escapeHtml(a.business_name) + '</b> · <b>' + escapeHtml(a.status) + '</b>'
+          + (reps.length ? '<div style="font-weight:800;margin-top:4px">Reported ' + reps.length + ' time' + (reps.length > 1 ? 's' : '') + ': ' + escapeHtml([...new Set(reps)].join(", ")) + '</div>' : '')
           + '<div class="mon-email">Email: <a href="mailto:' + escapeHtml(a.email) + '">' + escapeHtml(a.email) + '</a></div>'
           + info.map(([k, v]) => k + ": " + escapeHtml(v)).join("<br>")
           + (a.media_type === "video" ? '<video class="ad-admin-media" src="' + escapeHtml(a.media_url) + '" controls preload="metadata"></video>' : '<img class="ad-admin-media" style="width:100%;height:auto;border-radius:8px" src="' + escapeHtml(a.media_url) + '" alt="Ad">')
           + '<div><b>Payment slip</b></div>' + (a.slip_url ? '<a href="' + escapeHtml(a.slip_url) + '" target="_blank" rel="noopener"><img class="ad-admin-media" style="width:100%;height:auto;border-radius:8px" src="' + escapeHtml(a.slip_url) + '" alt="Payment slip"></a>' : '<div>Slip could not be loaded</div>')
           + (a.removal_requested_at ? '<div style="margin-top:8px;font-weight:800">User asks to remove this ad</div><div class="mon-actions"><button data-action="remove" style="background:#dc2626">Remove ad</button><button data-action="keep" style="background:#444">Keep ad</button></div>' : a.status === "PENDING" ? '<div class="mon-actions"><button data-action="approve" style="background:#16a34a">Approve</button><button data-action="reject" style="background:#dc2626">Reject</button></div>' : a.status === "ACTIVE" ? '<div class="mon-actions"><button data-action="stop" style="background:#dc2626">Stop ad</button></div>' : '') + '</div>';
       }).join("") || '<div style="color:#888;padding:12px">No ad requests.</div>';
+      const hiddenCount = adRequests.filter(a => hid.includes(a.id)).length;
+      if (hiddenCount) root.insertAdjacentHTML("afterbegin", '<button type="button" class="mon-showhidden" id="adShowHidden">' + (showHiddenAds ? "Hide closed requests" : "Show closed requests (" + hiddenCount + ")") + '</button>');
+      const sh = document.getElementById("adShowHidden"); if (sh) sh.onclick = () => {showHiddenAds = !showHiddenAds; renderAdRequests()};
+      root.querySelectorAll("button[data-close]").forEach(b => b.onclick = () => {
+        const id = b.closest(".mon-card").dataset.id, list = hiddenAdIds();
+        setHiddenAdIds(list.includes(id) ? list.filter(x => x !== id) : [...list, id]); renderAdRequests();
+      });
       root.querySelectorAll("button[data-action]").forEach(b => b.onclick = () => reviewAd(b.closest(".mon-card").dataset.id, b.dataset.action));
     }
     async function reviewAd(id, action) {
@@ -3845,6 +3988,7 @@
     (async () => {
       pendingRoutePostId = readPostIdFromUrl();
       pendingRouteProfile = readProfileUsernameFromUrl();
+      pendingRouteEditId = readEditIdFromUrl();
       await loadMemberRoles(); await checkUser(); await loadMemes();
       supabaseClient.channel("memes-realtime").on("postgres_changes", {event: "*", schema: "public", table: "memes"}, () => loadMemes(true)).subscribe();
       supabaseClient.channel("notif-realtime").on("postgres_changes", {event: "INSERT", schema: "public", table: "notifications"}, () => loadNotifs()).subscribe();
