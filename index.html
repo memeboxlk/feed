@@ -3920,6 +3920,8 @@
           + '<div><b>Payment slip</b></div>' + (a.slip_url ? '<a href="' + escapeHtml(a.slip_url) + '" target="_blank" rel="noopener"><img class="ad-admin-media" style="width:100%;height:auto;border-radius:8px" src="' + escapeHtml(a.slip_url) + '" alt="Payment slip"></a>' : '<div>Slip could not be loaded</div>')
           + (a.removal_requested_at ? '<div style="margin-top:8px;font-weight:800">User asks to remove this ad</div><div class="mon-actions"><button data-action="remove" style="background:#dc2626">Remove ad</button><button data-action="keep" style="background:#444">Keep ad</button></div>' : a.status === "PENDING" ? '<div class="mon-actions"><button data-action="approve" style="background:#16a34a">Approve</button><button data-action="reject" style="background:#dc2626">Reject</button></div>' : a.status === "ACTIVE" ? '<div class="mon-actions"><button data-action="stop" style="background:#dc2626">Stop ad</button></div>' : '') + '</div>';
       }).join("") || '<div style="color:#888;padding:12px">No ad requests.</div>';
+      root.insertAdjacentHTML("afterbegin", '<button type="button" class="mon-showhidden" id="adExport" style="display:block;font-weight:800">Download Excel file</button>');
+      document.getElementById("adExport").onclick = exportAdsCsv;
       const hiddenCount = adRequests.filter(a => hid.includes(a.id)).length;
       if (hiddenCount) root.insertAdjacentHTML("afterbegin", '<button type="button" class="mon-showhidden" id="adShowHidden">' + (showHiddenAds ? "Hide closed requests" : "Show closed requests (" + hiddenCount + ")") + '</button>');
       const sh = document.getElementById("adShowHidden"); if (sh) sh.onclick = () => {showHiddenAds = !showHiddenAds; renderAdRequests()};
@@ -3928,6 +3930,16 @@
         setHiddenAdIds(list.includes(id) ? list.filter(x => x !== id) : [...list, id]); renderAdRequests();
       });
       root.querySelectorAll("button[data-action]").forEach(b => b.onclick = () => reviewAd(b.closest(".mon-card").dataset.id, b.dataset.action));
+    }
+    // Excel-ready file (CSV opens in Excel) with every ad request, removal request and report count
+    function exportAdsCsv() {
+      const cell = v => {let t = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'};
+      const head = ["Submitted", "Business", "Name", "Email", "WhatsApp", "Ad type", "Price", "Status", "Start", "End", "Views", "Removal requested", "Reports", "Report reasons", "Headline", "Link"];
+      const rows = adRequests.map(a => {const r = adReportsBy[a.id] || []; return [a.created_at, a.business_name, a.contact_name, a.email, a.whatsapp, a.ad_type, a.price, a.status, a.starts_at || a.start_date, a.ends_at || a.end_date, a.views || 0, a.removal_requested_at || "", r.length, [...new Set(r)].join("; "), a.headline, a.final_link]});
+      const csv = "\ufeff" + [head, ...rows].map(r => r.map(cell).join(",")).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], {type: "text/csv;charset=utf-8"}));
+      const a = document.createElement("a"); a.href = url; a.download = "memebox-ads-" + new Date().toISOString().slice(0, 10) + ".csv"; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
     async function reviewAd(id, action) {
       if (!isAdmin()) {showToast("Team access only"); return }
