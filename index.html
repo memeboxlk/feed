@@ -2071,7 +2071,7 @@
     .ad-top-right { display:flex; align-items:center; gap:8px }
     .ad-report { background:none; border:0; color:inherit; padding:2px; display:flex; opacity:.8 }
     .ad-report .ic { width:18px; height:18px }
-    .short-ad .short-actions { bottom:calc(210px + env(safe-area-inset-bottom)) }
+    .short-report { position:absolute; right:116px; top:calc(10px + env(safe-area-inset-top)); z-index:5; width:44px; height:44px; border-radius:50%; border:0; background:rgba(0,0,0,.45); color:#fff; display:flex; align-items:center; justify-content:center; padding:0 }
     .mon-card { position:relative }
     .mon-x { position:absolute; top:8px; right:8px; width:28px; height:28px; border-radius:50%; border:0; background:rgba(255,255,255,.14); color:inherit; display:flex; align-items:center; justify-content:center; padding:0 }
     .mon-x .ic { width:16px; height:16px }
@@ -2082,7 +2082,8 @@
     .menu-profile { flex:1; min-width:0; display:flex; align-items:center; gap:12px; background:none; border:0; color:inherit; font:inherit; font-weight:700; padding:0; text-align:left; cursor:pointer }
     .menu-profile .grow { flex:1; min-width:0 }
     .header-search { margin:0 auto }
-    .icon-btn, .short-close, .short-mute, .short-act button, .suggest-arrow, .suggest-card .suggest-close, .mon-x, .fox-player-center { border-radius:12px }
+    .icon-btn, .suggest-arrow, .suggest-card .suggest-close, .mon-x { border-radius:12px }
+    .short-close, .short-mute, .short-act button, .fox-player-center { border-radius:50% }
     .tile .tile-edit, .tile .grid-play { border-radius:8px }
     @media(max-width:600px) { #loginBtn { border-radius:12px !important } }
     @media(max-width:600px) { .header-search { margin:0 46px 0 0 } }
@@ -2115,6 +2116,12 @@
     .search-person .su-handle, .search-post .sp-info span { color:#888; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
     .sp-thumb { width:64px; height:64px; border-radius:10px; overflow:hidden; background:#111; flex-shrink:0 }
     .sp-thumb img, .sp-thumb video { width:100%; height:100%; object-fit:cover; display:block; pointer-events:none }
+
+    /* Round Like / Comment / Share / Save buttons on home posts */
+    .post-actions button { width:40px; height:40px; border-radius:50%; justify-content:center; background:rgba(255,255,255,.1); padding:0 !important }
+    .post-actions svg { width:22px; height:22px }
+    .post-actions .stat { min-width:40px }
+    body.light .post-actions button { background:rgba(0,0,0,.07) }
   </style>
 </head>
 
@@ -2172,8 +2179,7 @@
   <div id="commentsPanel">
     <div class="comments-inner">
       <div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:18px"
-          id="commentsTitle">Comments</b><button onclick="closeCommentsPanel()"
-          style="background:#262626;color:#fff;border:0;padding:8px 14px;border-radius:10px;font-weight:700">Close</button>
+          id="commentsTitle">Comments</b><button class="icon-btn" aria-label="Close" onclick="closeCommentsPanel()"></button>
       </div>
       <div id="commentsPostPreview" style="margin:12px 0"></div>
       <div id="commentsList"></div>
@@ -2183,8 +2189,7 @@
   </div>
   <div id="adminPanel">
     <div class="admin-inner">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b class="admin-title">Management</b><button onclick="toggleAdminPanel()"
-          style="background:#262626;color:#fff;border:0;padding:8px 14px;border-radius:10px;font-weight:700">Close</button>
+      <div style="display:flex;justify-content:space-between;align-items:center"><b class="admin-title">Management</b><button class="icon-btn" aria-label="Close" onclick="toggleAdminPanel()"></button>
       </div>
       <input id="adminSearchInput" placeholder="Search posts by title, hashtag, user..." oninput="renderAdminSearch()">
       <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button onclick="showAdminTab('posts')" id="tabPosts"
@@ -2252,8 +2257,7 @@
     <div
       style="width:100%;max-width:480px;max-height:90vh;overflow-y:auto;background:#111;border:1px solid #333;border-radius:14px;padding:16px">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px"><b
-          style="font-size:17px">Report details</b><button onclick="closeAdminReportDetail()"
-          style="background:#262626;color:#fff;border:0;padding:8px 12px;border-radius:9px;font-weight:700">Close</button>
+          style="font-size:17px">Report details</b><button class="icon-btn" aria-label="Close" onclick="closeAdminReportDetail()"></button>
       </div>
       <div id="adminReportDetailBody"></div>
       <div style="display:flex;gap:8px;margin-top:16px"><button onclick="dismissCurrentAdminReport()"
@@ -3415,7 +3419,7 @@
     const ICONS = {
       heart: 'M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z',
       chat: 'M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z',
-      share: 'M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92s2.92-1.31 2.92-2.92-1.31-2.92-2.92-2.92z',
+      share: 'M14 9V5l7 7-7 7v-4c-5 0-8.5 1.6-11 5 1-5 4-10 11-11z',
       flag: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6z',
       close: 'M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z',
       chevL: 'M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z',
@@ -3510,7 +3514,7 @@
       const postAds = runningAds("post");
       list.forEach((m, i) => {
         shortsFeed.appendChild(createShort(m));
-        if (postAds.length && (i + 1) % 3 === 0) shortsFeed.appendChild(createAdShort(postAds[((i + 1) / 3 - 1) % postAds.length]));
+        if (postAds.length && (i + 1) % 5 === 0) shortsFeed.appendChild(createAdShort(postAds[((i + 1) / 5 - 1) % postAds.length]));
       });
       const startIndex = [...shortsFeed.children].findIndex(el => el.dataset.id === String(list[start].id));
       shortsFeed.scrollTop = startIndex * shortsFeed.clientHeight;
@@ -3585,6 +3589,7 @@
       if (el.classList.contains("short-ad")) {
         shortsFeed.querySelectorAll("video").forEach(v => {if (!el.contains(v)) v.pause()});
         document.getElementById("shortMute").style.display = el.querySelector("video") ? "flex" : "none";
+        const rb = el.querySelector(".short-report"); if (rb) rb.style.right = el.querySelector("video") ? "116px" : "64px";
         if (!profileScreen.classList.contains("overlay")) playShort(el);
         visibleAd = el;
         if (!profileScreen.classList.contains("overlay")) countAdView(el.dataset.ad);
@@ -3666,7 +3671,7 @@
     function applyTheme(dark) {document.body.classList.toggle("light", !dark); document.getElementById("darkToggle").setAttribute("aria-checked", String(dark))}
     function toggleDarkMode() {const dark = document.body.classList.contains("light"); applyTheme(dark); try {localStorage.setItem("memebox_theme", dark ? "dark" : "light")} catch (e) { } }
     try {applyTheme(localStorage.getItem("memebox_theme") !== "light")} catch (e) { }
-    document.querySelectorAll(".full-panel .icon-btn, #notifPanel .icon-btn, .short-close").forEach(b => b.innerHTML = icon("close"));
+    document.querySelectorAll(".icon-btn[aria-label=\"Close\"], .short-close").forEach(b => b.innerHTML = icon("close"));
     document.getElementById("commentSendBtn").innerHTML = icon("send"); document.getElementById("searchOpenBtn").innerHTML = icon("search");
 
     /* ================= EARN / MONETIZATION ================= */
@@ -3898,7 +3903,7 @@
       const el = document.createElement("section"); el.className = "short short-ad"; el.dataset.ad = a.id;
       const url = escapeHtml(a.media_url);
       el.innerHTML = (a.media_type === "video" ? '<video class="short-media" src="' + url + '" loop playsinline webkit-playsinline preload="metadata"></video>' : '<img class="short-media" src="' + url + '" loading="lazy" alt="Advertisement">')
-        + '<span class="ad-label">Sponsored / Ad</span><div class="short-actions"><div class="short-act"><button type="button" class="s-ad-report" aria-label="Report ad">' + icon("flag") + '</button></div></div><div class="short-info"><div style="font-weight:800;margin-bottom:4px">' + escapeHtml(a.business_name) + '</div>' + adCopy(a) + '</div>';
+        + '<span class="ad-label">Sponsored / Ad</span><button type="button" class="short-report s-ad-report" aria-label="Report ad">' + icon("flag") + '</button><div class="short-info"><div style="font-weight:800;margin-bottom:4px">' + escapeHtml(a.business_name) + '</div>' + adCopy(a) + '</div>';
       const video = el.querySelector("video");
       if (video) video.onclick = () => {if (video.paused) video.play().catch(() => { }); else video.pause()};
       el.querySelector(".s-ad-report").onclick = () => openAdReport(a.id);
