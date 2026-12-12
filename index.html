@@ -2122,6 +2122,40 @@
     .post-actions svg { width:22px; height:22px }
     .post-actions .stat { min-width:40px }
     body.light .post-actions button { background:rgba(0,0,0,.07) }
+      /* ===== Management panel ===== */
+    #adminPanel{background:var(--bg)}
+    .adm-head{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:800}
+    .adm-head b{flex:1}
+    .adm-head .icon-btn{background:none}
+    .adm-search{position:relative;margin:16px 0 0}
+    .adm-search .ic{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:22px;height:22px;color:#888;pointer-events:none}
+    #adminSearchInput{height:46px;margin:0;padding:0 16px 0 46px;border-radius:24px;font-size:15px}
+    .adm-tabs{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;margin:16px 0 4px;border-bottom:1px solid var(--border)}
+    .adm-tabs::-webkit-scrollbar{display:none}
+    .adm-tab{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);font-size:15px;font-weight:700;padding:10px 0;margin-bottom:-1px}
+    .adm-tab .ic{width:20px;height:20px}
+    .adm-tab.active{color:var(--text);border-bottom-color:var(--text)}
+    .adm-counts{display:flex;justify-content:space-around;text-align:center;margin:20px 0}
+    .adm-counts b{display:block;font-size:30px;line-height:1.1}
+    .adm-counts span{color:var(--muted);font-size:14px}
+    .adm-card{background:#1b1b20;border-radius:18px;padding:14px;margin-bottom:12px}
+    body.light .adm-card{background:#fff}
+    .adm-post,.adm-userrow{display:flex;gap:14px;align-items:flex-start}
+    .adm-userrow{align-items:center}
+    .adm-thumb{width:110px;height:82px;border-radius:12px;overflow:hidden;background:#111;flex-shrink:0}
+    .adm-thumb img,.adm-thumb video{width:100%;height:100%;object-fit:cover;display:block}
+    .adm-body{flex:1;min-width:0}
+    .adm-user{display:flex;align-items:center;font-size:16px}
+    .adm-title2{font-size:17px;font-weight:800;margin:6px 0;line-height:1.25}
+    .adm-tags{color:var(--muted);margin-bottom:6px}
+    .adm-meta{color:var(--muted);font-size:14px}
+    .adm-del{display:block;margin:8px 0 0 auto;background:none;border:0;color:var(--muted);font-size:16px;font-weight:600}
+    .adm-del:hover,.adm-ban.is-ban{color:#ef4444}
+    .adm-userrow img{width:46px;height:46px;border-radius:50%;object-fit:cover}
+    .adm-userrow .adm-body small{display:block;color:var(--muted)}
+    .adm-ban{flex-shrink:0;border:1px solid #555;background:none;color:inherit;border-radius:10px;padding:8px 14px;font-weight:700}
+    .adm-banned{color:#ef4444;font-size:12px;font-weight:800}
+    .adm-empty{color:#888;text-align:center;padding:24px}
   </style>
 </head>
 
@@ -2189,35 +2223,36 @@
   </div>
   <div id="adminPanel">
     <div class="admin-inner">
-      <div style="display:flex;justify-content:space-between;align-items:center"><b class="admin-title">Management</b><button class="icon-btn" aria-label="Close" onclick="toggleAdminPanel()"></button>
+      <div class="adm-head">
+        <button class="icon-btn" aria-label="Back" data-ic="chevL" onclick="toggleAdminPanel()"></button>
+        <b>Management</b>
+        <button class="icon-btn" aria-label="Close" onclick="toggleAdminPanel()"></button>
       </div>
-      <input id="adminSearchInput" placeholder="Search posts by title, hashtag, user..." oninput="renderAdminSearch()">
-      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px"><button onclick="showAdminTab('posts')" id="tabPosts"
-          style="flex:1;background:#fff;color:#000;border:0;padding:9px;border-radius:10px;font-weight:700">Posts</button><button
-          onclick="showAdminTab('reports')" id="tabReports"
-          style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:10px;font-weight:700">Reports</button><button
-          onclick="showAdminTab('roles')" id="tabRoles"
-          style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:10px;font-weight:700">Roles</button><button
-          onclick="showAdminTab('monetize')" id="tabMonetize"
-          style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:10px;font-weight:700">Monetize</button><button
-          onclick="showAdminTab('ocp')" id="tabOcp"
-          style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:10px;font-weight:700">OCP</button><button
-          onclick="showAdminTab('ads')" id="tabAds"
-          style="flex:1;background:#262626;color:#fff;border:0;padding:9px;border-radius:10px;font-weight:700">Ads</button>
+      <div class="adm-search"><span data-ic="search"></span>
+        <input id="adminSearchInput" placeholder="Search posts, users..." oninput="renderAdminSearch()"></div>
+      <div class="adm-tabs">
+        <button class="adm-tab" id="tabPosts" data-ic="grid" onclick="showAdminTab('posts')">Posts</button>
+        <button class="adm-tab" id="tabUsers" data-ic="person" onclick="showAdminTab('users')">Users</button>
+        <button class="adm-tab" id="tabReports" data-ic="flag" onclick="showAdminTab('reports')">Reports</button>
+        <button class="adm-tab" id="tabOcp" data-ic="check" onclick="showAdminTab('ocp')">OCP</button>
+        <button class="adm-tab" id="tabMonetize" onclick="showAdminTab('monetize')">Monetize</button>
+        <button class="adm-tab" id="tabAds" onclick="showAdminTab('ads')">Ads</button>
+        <button class="adm-tab" id="tabRoles" onclick="showAdminTab('roles')">Roles</button>
+        <button class="adm-tab" id="tabSettings" data-ic="gear" onclick="showAdminTab('settings')">Settings</button>
       </div>
-      <div id="adminStats" style="color:#aaa;font-size:13px;margin:10px 0"></div>
-      <section id="adminUploadSettings"
-        style="margin:12px 0;padding:13px;background:#111;border:1px solid #333;border-radius:12px">
-        <div style="font-weight:800;margin-bottom:6px">Upload permissions</div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
-          <div><b>Video uploads</b>
-            <div id="videoUploadSettingStatus" style="font-size:12px;color:#aaa;margin-top:4px">Checking setting...
-            </div>
-          </div><button id="videoUploadToggle" type="button" onclick="toggleVideoUploadsAdmin()"
-            style="border:0;border-radius:9px;padding:9px 13px;font-weight:800;background:#16834a;color:#fff">Loading...</button>
-        </div>
-      </section>
+      <div class="adm-counts">
+        <div><b id="cPosts">0</b><span>Posts</span></div>
+        <div><b id="cUsers">0</b><span>Users</span></div>
+        <div><b id="cReports">0</b><span>Reports</span></div>
+      </div>
+      <div id="adminStats" style="color:#aaa;font-size:13px;margin:0 0 10px"></div>
+      <div id="adminSettings" style="display:none">
+        <button id="videoUploadToggle" type="button" role="switch" aria-checked="false" class="menu-item"
+          style="background:none;border:0;padding:14px 0" onclick="toggleVideoUploadsAdmin()">
+          <span class="grow">Video uploads<small id="videoUploadSettingStatus">Checking...</small></span><span class="switch"></span></button>
+      </div>
       <div id="adminList"></div>
+      <div id="adminUsers" style="display:none"></div>
       <div id="adminReports" style="display:none"></div>
       <section id="adminTargets"
         style="display:none;margin:12px 0;padding:13px;background:#111;border:1px solid #333;border-radius:12px">
@@ -2290,7 +2325,7 @@
       <button class="menu-item" onclick="openEarn()"><span class="grow">Earn with MemeBox</span></button>
       <button class="menu-item" onclick="location.href='/feed/ads'"><span class="grow">Advertise</span></button>
       <button class="menu-item" id="myAdsMenuBtn" onclick="openMyAds()" style="display:none"><span class="grow">Your Ads</span></button>
-      <button class="menu-item" id="creatorMenuBtn" onclick="openCreator()" style="display:none"><span class="grow">Official Creator</span></button>
+      <button class="menu-item" id="creatorMenuBtn" onclick="openCreator()" style="display:none"><span class="grow">Official Creator Program (OCP)</span></button>
     </div>
   </div>
 
@@ -2303,7 +2338,7 @@
 
   <div id="creatorPanel" class="full-panel">
     <div class="panel-inner">
-      <div class="panel-head"><span>Official Creator</span><button class="icon-btn" aria-label="Close" onclick="closeCreator()"></button></div>
+      <div class="panel-head"><span>Official Creator Program (OCP)</span><button class="icon-btn" aria-label="Close" onclick="closeCreator()"></button></div>
       <p>To get the verify badge you need to reach this target:</p>
       <div id="creatorBody"></div>
     </div>
@@ -2641,7 +2676,7 @@
     // true = video uploads are BLOCKED. The app_settings row keeps its old key, and enabled=true there still means blocked.
     let videoUploadsBlocked = true;
     async function loadVideoUploadSetting() {const {data, error} = await supabaseClient.from("app_settings").select("enabled").eq("key", "video_uploads_enabled").maybeSingle(); if (!error && data) videoUploadsBlocked = !!data.enabled; return videoUploadsBlocked}
-    function renderVideoUploadSetting() {const b = document.getElementById("videoUploadToggle"), t = document.getElementById("videoUploadSettingStatus"); if (!b || !t) return; b.textContent = videoUploadsBlocked ? "OFF · Blocked" : "ON · Allowed"; b.style.background = videoUploadsBlocked ? "#b83232" : "#16834a"; t.textContent = videoUploadsBlocked ? "Video uploads are currently blocked for everyone." : "Video uploads are currently allowed for everyone."}
+    function renderVideoUploadSetting() {const b = document.getElementById("videoUploadToggle"), t = document.getElementById("videoUploadSettingStatus"); if (!b || !t) return; b.setAttribute("aria-checked", String(!videoUploadsBlocked)); t.textContent = videoUploadsBlocked ? "Blocked for everyone" : "Allowed for everyone"}
     async function toggleVideoUploadsAdmin() {if (!isAdmin()) {showToast("Admin only"); return } const next = !videoUploadsBlocked; const b = document.getElementById("videoUploadToggle"); b.disabled = true; try {const {error} = await supabaseClient.from("app_settings").upsert({key: "video_uploads_enabled", enabled: next, updated_at: new Date().toISOString()}, {onConflict: "key"}); if (error) throw error; videoUploadsBlocked = next; renderVideoUploadSetting(); showToast(next ? "Video uploads blocked" : "Video uploads allowed")} catch (e) {alert("Could not update video upload setting. Check app_settings table and RLS policies. " + e.message)} finally {b.disabled = false} }
     let memberRoleMap = {};
     const MEMBER_ROLES = ["Team", "Moderator", "Official Creator"];
@@ -2674,7 +2709,7 @@
     function showToast(m) {const t = document.getElementById("toast"); t.textContent = m; t.style.display = "block"; setTimeout(() => t.style.display = "none", 2500)}
     async function loginWithGoogle() {const r = "https://memeboxlk.github.io/feed/"; const {error} = await supabaseClient.auth.signInWithOAuth({provider: 'google', options: {redirectTo: r}}); if (error) alert(error.message)}
     async function logout() {await supabaseClient.auth.signOut(); currentUser = null; myProfile = null; followingSet.clear(); viewedIds.clear(); updateLoginUI(); goHome(); loadMemes(); showToast("Logged out")}
-    async function checkUser() {const {data} = await supabaseClient.auth.getUser(); currentUser = data.user || null; if (currentUser) {await ensureProfile(); await loadFollowing(); await loadInterest(); await loadNotifs()} updateLoginUI()}
+    async function checkUser() {const {data} = await supabaseClient.auth.getUser(); currentUser = data.user || null; if (currentUser && await checkBan()) {updateLoginUI(); return } if (currentUser) {await ensureProfile(); await loadFollowing(); await loadInterest(); await loadNotifs()} updateLoginUI()}
 
     /* ---- Profile creation + automatic username (Google login) ---- */
     async function ensureProfile() {
@@ -2815,14 +2850,49 @@
     }
 
     function getAdminFiltered() {const q = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase(); if (!q) return memes; return memes.filter(m => {const hay = ((m.caption || "") + " " + (m.user_name || "") + " " + (m.category || "") + " " + (m.user_email || "") + " " + ((profileCache[m.user_id] || {}).username || "")).toLowerCase(); const tags = (m.caption || "").match(/#\w+/g) || []; const tagHay = tags.join(" ").toLowerCase(); return hay.includes(q) || tagHay.includes(q) || ("#" + q).includes(q) || q.split(" ").every(w => hay.includes(w))})}
-    function renderAdminList() {const list = getAdminFiltered(); document.getElementById("adminStats").innerHTML = 'Showing: <b style="color:#fff">' + list.length + '</b> / ' + memes.length + ' posts | Likes: <b style="color:#fff">' + memes.reduce((a, m) => a + (m.likes_count || 0), 0) + '</b>'; document.getElementById("adminList").innerHTML = list.slice(0, 100).map(m => '<div class="admin-item"><div class="admin-thumb">' + (isVideoPost(m) ? '<video src="' + escapeHtml(m.image_url) + '#t=0.1" muted preload="metadata"></video>' : '<img src="' + escapeHtml(m.image_url) + '">') + '</div><div class="admin-info"><b>' + escapeHtml(m.user_name || "user") + staffBadgeSmall(m.user_email || (currentUser && m.user_id === currentUser.id ? currentUser.email : '')) + '</b>' + (handleHTML(m.user_id) ? ' <span style="color:#888">' + handleHTML(m.user_id) + '</span>' : '') + '<br><span style="color:#888">' + escapeHtml((m.caption || "").slice(0, 80)) + ' - ' + (m.category || 'Meme') + ' - ' + (m.views || 0) + ' views</span><br><span style="color:#555;font-size:11px">ID: ' + escapeHtml(String(m.id)) + '</span></div><button class="admin-del" onclick="openDeleteModal(\'' + m.id + '\')">Delete</button></div>').join("") || "No posts found for this search"}
-    function showAdminTab(t) {if (!isAdmin() && t !== "reports") {showToast("Team access only"); return } adminTab = t; document.getElementById("adminSearchInput").placeholder = t === "reports" ? "Search reports, reporter, post owner, reason..." : t === "monetize" || t === "ocp" ? "Search name, username, email..." : t === "ads" ? "Search business, name, email, status..." : "Search posts by title, hashtag, user..."; Object.entries({posts: ["tabPosts", "adminList"], reports: ["tabReports", "adminReports"], roles: ["tabRoles", "adminRoles"], monetize: ["tabMonetize", "adminMonetize"], ocp: ["tabOcp", "adminOcp"], ads: ["tabAds", "adminAds"]}).forEach(([k, [tab, panel]]) => {const b = document.getElementById(tab); b.style.display = (!isAdmin() && k !== "reports") ? "none" : "block"; const dk = !document.body.classList.contains("light"); b.style.background = t === k ? (dk ? "#fff" : "#111") : (dk ? "#262626" : "#e2e2e2"); b.style.color = t === k ? (dk ? "#000" : "#fff") : (dk ? "#fff" : "#111"); document.getElementById(panel).style.display = t === k ? "block" : "none"}); document.getElementById("adminUploadSettings").style.display = isAdmin() ? "block" : "none"; if (t === "posts") renderAdminList(); if (t === "reports") loadAdminReports(); if (t === "roles") renderAdminRoles(); if (t === "monetize") loadMonetizeRequests(); if (t === "ocp") loadVerifyRequests(); if (t === "ads") loadAdRequests(); const showTargets = isAdmin() && (t === "monetize" || t === "ocp"); document.getElementById("adminTargets").style.display = showTargets ? "block" : "none"; if (showTargets) fillTargets()}
+    function renderAdminList() {
+      const list = getAdminFiltered();
+      document.getElementById("adminStats").textContent = "Showing " + list.length + " / " + memes.length + " posts";
+      document.getElementById("adminList").innerHTML = list.slice(0, 100).map(m => {
+        const cap = m.caption || "", tags = (cap.match(/#\w+/g) || []).join(" "), title = cap.replace(/#\w+/g, "").trim() || "Untitled";
+        const un = (profileCache[m.user_id] || {}).username;
+        return '<div class="adm-card"><div class="adm-post"><div class="adm-thumb">' + thumbHTML(m.image_url) + '</div><div class="adm-body"><b class="adm-user">' + escapeHtml(un ? "@" + un : m.user_name || "user") + staffBadgeSmall(m.user_email) + '</b><div class="adm-title2">' + escapeHtml(title.slice(0, 90)) + '</div>' + (tags ? '<div class="adm-tags">' + escapeHtml(tags) + '</div>' : '') + '<div class="adm-meta">' + formatViews(m.views) + ' views · ' + timeAgo(m.created_at) + '</div></div></div><button class="adm-del" onclick="openDeleteModal(\'' + m.id + '\')">Delete</button></div>';
+      }).join("") || '<div class="adm-empty">No posts found</div>';
+    }
+    function showAdminTab(t) {
+      if (!isAdmin() && t !== "reports") {showToast("Team access only"); return }
+      adminTab = t;
+      document.getElementById("adminSearchInput").placeholder = {posts: "Search posts, users...", users: "Search users...", reports: "Search reports...", monetize: "Search name, username, email...", ocp: "Search name, username, email...", ads: "Search business, name, email..."}[t] || "Search...";
+      Object.entries(ADMIN_TABS).forEach(([k, [tab, panel]]) => {
+        const b = document.getElementById(tab); b.style.display = (!isAdmin() && k !== "reports") ? "none" : "flex";
+        b.classList.toggle("active", k === t);
+        document.getElementById(panel).style.display = t === k ? "block" : "none";
+      });
+      document.getElementById("adminStats").textContent = "";
+      if (t === "posts") renderAdminList();
+      if (t === "users") loadAdminUsers();
+      if (t === "reports") loadAdminReports();
+      if (t === "roles") renderAdminRoles();
+      if (t === "monetize") loadMonetizeRequests();
+      if (t === "ocp") loadVerifyRequests();
+      if (t === "ads") loadAdRequests();
+      if (t === "settings") loadVideoUploadSetting().then(renderVideoUploadSetting);
+      const showTargets = isAdmin() && (t === "monetize" || t === "ocp");
+      document.getElementById("adminTargets").style.display = showTargets ? "block" : "none"; if (showTargets) fillTargets();
+    }
     async function renderAdminRoles() {if (!isAdmin()) return; await loadMemberRoles(); const root = document.getElementById("adminRoleList"); const rows = Object.entries(memberRoleMap).sort((a, b) => a[0].localeCompare(b[0])); root.innerHTML = rows.length ? rows.map(([email, role]) => '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #262626;font-size:12px"><span style="min-width:0;overflow-wrap:anywhere">' + escapeHtml(email) + '<br><b style="color:var(--accent)">' + escapeHtml(role) + '</b></span><div style="display:flex;gap:6px;flex-shrink:0"><button onclick="prefillMemberRole(\'' + escapeHtml(email).replace(/'/g, "&#39;") + '\',\'' + escapeHtml(role) + '\')" style="background:#262626;color:#fff;border:0;padding:7px 10px;border-radius:8px">Edit</button><button onclick="removeMemberRole(\'' + escapeHtml(email).replace(/'/g, "&#39;") + '\')" style="background:#7f1d1d;color:#fff;border:0;padding:7px 10px;border-radius:8px">Remove</button></div></div>').join('') : '<div style="color:#888;font-size:12px;padding:8px 0">No member roles assigned yet.</div>'}
     function prefillMemberRole(email, role) {document.getElementById("roleEmailInput").value = email; document.getElementById("roleSelect").value = role}
     async function removeMemberRole(email) {if (!isAdmin()) {showToast("Admin only"); return } if (!confirm("Remove the role from " + email + "?")) return; try {const {error} = await supabaseClient.from("user_roles").delete().eq("email", email.toLowerCase().trim()); if (error) throw error; await loadMemberRoles(); renderAdminRoles(); renderFeed(); if (currentProfileId) openProfile(currentProfileId); if (document.getElementById("roleEmailInput").value.trim().toLowerCase() === email.toLowerCase()) document.getElementById("roleSelect").value = ""; showToast("Role removed")} catch (e) {alert("Could not remove role. Check the user_roles SQL setup and Supabase policies. " + e.message)} }
     async function saveMemberRole() {if (!isAdmin()) {showToast("Admin only"); return } const email = document.getElementById("roleEmailInput").value.trim().toLowerCase(); const role = document.getElementById("roleSelect").value; if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {showToast("Enter a valid email"); return } try {let result; if (!role) {result = await supabaseClient.from("user_roles").delete().eq("email", email)} else {result = await supabaseClient.from("user_roles").upsert({email, role, updated_at: new Date().toISOString()}, {onConflict: "email"})} if (result.error) throw result.error; await loadMemberRoles(); renderAdminRoles(); renderFeed(); if (currentProfileId) openProfile(currentProfileId); showToast(role ? "Role saved" : "Role removed")} catch (e) {alert("Could not save role. Check the user_roles SQL setup and Supabase policies. " + e.message)} }
-    function toggleAdminPanel() {if (!canOpenAdminPanel()) {showToast("No access"); return } const p = document.getElementById("adminPanel"); if (p.style.display === "block") {p.style.display = "none"; document.body.style.overflow = ""; return } pauseAllVideos(); p.style.display = "block"; document.body.style.overflow = "hidden"; document.getElementById("adminSearchInput").value = ""; loadMemberRoles().then(() => {renderFeed(); updateLoginUI()}); showAdminTab(isAdmin() ? 'posts' : 'reports'); if (isAdmin()) loadVideoUploadSetting().then(renderVideoUploadSetting); window.scrollTo({top: 0})}
-    function renderAdminSearch() {if (adminTab === "reports") renderAdminReports(); else if (adminTab === "posts") renderAdminList(); else if (adminTab === "monetize") renderMonetizeRequests(); else if (adminTab === "ocp") renderVerifyRequests(); else if (adminTab === "ads") renderAdRequests()}
+    function toggleAdminPanel() {
+      if (!canOpenAdminPanel()) {showToast("No access"); return }
+      if (document.getElementById("adminPanel").style.display === "block") {
+        if (relPath() === MANAGE_PATH && history.state && history.state.mb) history.back(); else hideAdminPanel();
+        return;
+      }
+      openAdminPanel(true);
+    }
+    function renderAdminSearch() {if (adminTab === "reports") renderAdminReports(); else if (adminTab === "posts") renderAdminList(); else if (adminTab === "users") renderAdminUsers(); else if (adminTab === "monetize") renderMonetizeRequests(); else if (adminTab === "ocp") renderVerifyRequests(); else if (adminTab === "ads") renderAdRequests()}
     async function loadAdminReports() {const {data, error} = await supabaseClient.from("reports").select("*").order("created_at", {ascending: false}).limit(200); if (error) {document.getElementById("adminReports").innerHTML = '<div style="color:#ff7777;padding:12px">Could not load reports: ' + escapeHtml(error.message) + '</div>'; return } currentAdminReports = data || []; renderAdminReports()}
     function renderAdminReports() {const q = (document.getElementById("adminSearchInput")?.value || "").trim().toLowerCase(); let filtered = currentAdminReports; if (q) filtered = filtered.filter(r => {const m = memes.find(x => String(x.id) === String(r.meme_id)); const hay = [r.reason, r.reporter_name, r.reporter_email, r.reporter_id, r.message, r.meme_id, m?.user_name, m?.user_email, m?.caption, m?.user_id].filter(Boolean).join(" ").toLowerCase(); return hay.includes(q) || q.split(/\s+/).every(w => hay.includes(w))}); document.getElementById("adminStats").innerHTML = 'Showing: <b style="color:#fff">' + filtered.length + '</b> / ' + currentAdminReports.length + ' reports'; document.getElementById("adminReports").innerHTML = filtered.map(r => {const m = memes.find(x => String(x.id) === String(r.meme_id)); const owner = m?.user_name || m?.user_email || 'Unknown post owner'; return '<div class="admin-item" style="cursor:pointer" onclick="openAdminReportDetail(\'' + String(r.id).replace(/\\/g, '').replace(/'/g, "\\'") + '\')">' + thumbHTML(r.image_url || m?.image_url || 'foxra-logo.png') + '<div class="admin-info"><b>Reason: ' + escapeHtml(r.reason || 'Unspecified') + '</b><br><span style="color:#aaa">Post by ' + escapeHtml(owner) + '</span><br><small style="color:#888">Reported by ' + escapeHtml(r.reporter_name || r.reporter_email || 'Unknown') + ' · ' + escapeHtml(timeAgo(r.created_at)) + '</small></div><button class="admin-del" onclick="event.stopPropagation();openAdminReportDetail(\'' + String(r.id).replace(/'/g, "\\'") + '\')">View details</button></div>'}).join("") || '<div style="color:#888;padding:12px">No reports match this search.</div>'}
     function openAdminReportDetail(reportId) {const r = currentAdminReports.find(x => String(x.id) === String(reportId)); if (!r) return; currentAdminReport = r; const m = memes.find(x => String(x.id) === String(r.meme_id)); const stamp = r.created_at ? new Date(r.created_at).toLocaleString() : "Unknown date"; const body = document.getElementById("adminReportDetailBody"); const mediaUrl = r.image_url || m?.image_url; body.innerHTML = (mediaUrl ? (isVideoUrl(mediaUrl) ? '<video src="' + escapeHtml(mediaUrl) + '" controls playsinline preload="metadata" style="width:100%;max-height:230px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:12px"></video>' : '<img src="' + escapeHtml(mediaUrl) + '" style="width:100%;max-height:230px;object-fit:contain;background:#000;border-radius:10px;margin-bottom:12px">') : '') + '<div style="display:grid;gap:10px;font-size:13px"><div><span style="color:#999">Who posted</span><br><b>' + escapeHtml(m?.user_name || m?.user_email || 'Unknown') + '</b>' + (m?.user_email ? '<br><span style="color:#888">' + escapeHtml(m.user_email) + '</span>' : '') + '</div><div><span style="color:#999">Post</span><br>' + escapeHtml(m?.caption || 'Post details unavailable') + '</div><div><span style="color:#999">Who reported</span><br><b>' + escapeHtml(r.reporter_name || 'Unknown') + '</b>' + (r.reporter_email ? '<br><span style="color:#888">' + escapeHtml(r.reporter_email) + '</span>' : '') + (r.reporter_id ? '<br><small style="color:#777">User ID: ' + escapeHtml(r.reporter_id) + '</small>' : '') + '</div><div><span style="color:#999">Report reason</span><br><b>' + escapeHtml(r.reason || 'Unspecified') + '</b></div><div><span style="color:#999">Report message</span><br>' + escapeHtml(r.message || 'No additional message provided') + '</div><div><span style="color:#999">When reported</span><br>' + escapeHtml(stamp) + '</div></div>'; document.getElementById("adminReportDetail").style.display = "flex"}
@@ -3435,12 +3505,92 @@
       muted: 'M3 9v6h4l5 5V4L7 9H3zm13.59 3 2.7-2.7-1.42-1.42-2.7 2.7-2.7-2.7-1.42 1.42 2.7 2.7-2.7 2.7 1.42 1.42 2.7-2.7 2.7 2.7 1.42-1.42z'
     };
     function icon(name) {return '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="' + ICONS[name] + '"/></svg>'}
+    /* ================= MANAGEMENT PANEL: icons, route, users + ban ================= */
+    Object.assign(ICONS, {
+      grid: 'M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h8v8h-8v-8zm2 2v4h4v-4h-4z',
+      gear: 'M19.14 12.94c.04-.3.06-.61.06-.94s-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.49.49 0 0 0-.59-.22l-2.39.96a7.03 7.03 0 0 0-1.62-.94l-.36-2.54A.484.484 0 0 0 13.9 2h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96a.48.48 0 0 0-.59.22L2.74 8.47c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6A3.6 3.6 0 1 1 12 8.4a3.6 3.6 0 0 1 0 7.2z'
+    });
+    document.querySelectorAll("[data-ic]").forEach(el => el.insertAdjacentHTML("afterbegin", icon(el.dataset.ic)));
+    const MANAGE_PATH = "management";   // https://memeboxlk.github.io/feed/management
+    const ADMIN_TABS = {posts: ["tabPosts", "adminList"], users: ["tabUsers", "adminUsers"], reports: ["tabReports", "adminReports"], ocp: ["tabOcp", "adminOcp"], monetize: ["tabMonetize", "adminMonetize"], ads: ["tabAds", "adminAds"], roles: ["tabRoles", "adminRoles"], settings: ["tabSettings", "adminSettings"]};
+    async function loadAdminCounts() {
+      document.getElementById("cPosts").textContent = formatViews(memes.length);
+      const [u, r] = await Promise.all([supabaseClient.from("profiles").select("*", {count: "exact", head: true}), supabaseClient.from("reports").select("*", {count: "exact", head: true})]);
+      document.getElementById("cUsers").textContent = formatViews(u.count || 0);
+      document.getElementById("cReports").textContent = formatViews(r.count || 0);
+    }
+    function openAdminPanel(push) {
+      const p = document.getElementById("adminPanel");
+      pauseAllVideos(); p.style.display = "block"; document.body.style.overflow = "hidden";
+      document.getElementById("adminSearchInput").value = "";
+      loadMemberRoles().then(() => {renderFeed(); updateLoginUI()});
+      showAdminTab(isAdmin() ? "posts" : "reports"); loadAdminCounts();
+      if (push) setRoute(MANAGE_PATH);
+      window.scrollTo({top: 0});
+    }
+    function hideAdminPanel() {
+      document.getElementById("adminPanel").style.display = "none"; document.body.style.overflow = "";
+      if (relPath() === MANAGE_PATH) replaceRoute("");
+    }
+
+    /* ---------- Admin: Users tab (ban / unban) ---------- */
+    let adminUsers = [], bannedMap = {};
+    async function loadAdminUsers() {
+      if (!isAdmin()) return;
+      const root = document.getElementById("adminUsers");
+      root.innerHTML = '<div class="adm-empty">Loading...</div>';
+      const [p, b] = await Promise.all([
+        supabaseClient.from("profiles").select("user_id,display_name,username,avatar_url").order("display_name").limit(500),
+        supabaseClient.from("banned_users").select("*")
+      ]);
+      if (p.error) {root.innerHTML = '<div class="adm-empty">Could not load users: ' + escapeHtml(p.error.message) + '</div>'; return }
+      adminUsers = p.data || []; bannedMap = {}; (b.data || []).forEach(r => bannedMap[r.user_id] = r);
+      renderAdminUsers();
+    }
+    function renderAdminUsers() {
+      const q = (document.getElementById("adminSearchInput").value || "").trim().toLowerCase().replace(/^@/, "");
+      const rows = adminUsers.filter(u => !q || ((u.display_name || "") + " " + (u.username || "")).toLowerCase().includes(q))
+        .sort((a, b) => (bannedMap[b.user_id] ? 1 : 0) - (bannedMap[a.user_id] ? 1 : 0));
+      document.getElementById("adminStats").textContent = "Showing " + rows.length + " / " + adminUsers.length + " users · " + Object.keys(bannedMap).length + " banned";
+      const root = document.getElementById("adminUsers");
+      root.innerHTML = rows.map(u => {
+        const banned = !!bannedMap[u.user_id], self = currentUser && u.user_id === currentUser.id;
+        return '<div class="adm-card"><div class="adm-userrow"><img src="' + escapeHtml(smallAvatar(u.avatar_url || "foxra-logo.png")) + '" alt=""><div class="adm-body"><b>' + escapeHtml(u.display_name || "MemeBox user") + '</b><small>' + (u.username ? "@" + escapeHtml(u.username) : "") + '</small>' + (banned ? '<span class="adm-banned">BANNED' + (bannedMap[u.user_id].reason ? " · " + escapeHtml(bannedMap[u.user_id].reason) : "") + '</span>' : '') + '</div>' + (self ? '' : '<button class="adm-ban' + (banned ? '' : ' is-ban') + '" data-id="' + escapeHtml(u.user_id) + '" data-banned="' + (banned ? 1 : 0) + '">' + (banned ? "Unban" : "Ban") + '</button>') + '</div></div>';
+      }).join("") || '<div class="adm-empty">No users found</div>';
+      root.querySelectorAll(".adm-ban").forEach(b => b.onclick = () => b.dataset.banned === "1" ? unbanUser(b.dataset.id) : banUser(b.dataset.id));
+    }
+    async function banUser(id) {
+      if (!isAdmin()) return;
+      const reason = prompt("Reason for ban (optional):"); if (reason === null) return;
+      const {error} = await supabaseClient.rpc("ban_user", {target: id, why: reason.trim()});
+      if (error) {alert("Could not ban: " + error.message); return }
+      showToast("User banned"); loadAdminUsers();
+    }
+    async function unbanUser(id) {
+      if (!isAdmin() || !confirm("Unban this user?")) return;
+      const {error} = await supabaseClient.rpc("unban_user", {target: id});
+      if (error) {alert("Could not unban: " + error.message); return }
+      showToast("User unbanned"); loadAdminUsers();
+    }
+    async function checkBan() {
+      if (!currentUser) return false;
+      const {data} = await supabaseClient.from("banned_users").select("reason").eq("user_id", currentUser.id).maybeSingle();
+      if (!data) return false;
+      alert("Your account has been banned." + (data.reason ? "\nReason: " + data.reason : ""));
+      await supabaseClient.auth.signOut(); currentUser = null; myProfile = null; return true;
+    }
 
     /* ================= URL ROUTING (clean paths, no #) ================= */
     function setRoute(path) {const url = BASE_PATH + path; if (location.pathname === url && !location.hash) return; try {history.pushState({mb: 1}, "", url)} catch (e) { } }
     function replaceRoute(path) {try {history.replaceState(history.state, "", BASE_PATH + (path || ""))} catch (e) { } }
     function syncToUrl() {
       closeMenu(); closeEarn(); closeCreator(); closeMyAds(); closeCommentsPanel();
+      if (relPath() === MANAGE_PATH) {
+        if (canOpenAdminPanel()) {if (document.getElementById("adminPanel").style.display !== "block") openAdminPanel(false)}
+        else replaceRoute("");
+        return;
+      }
+      if (document.getElementById("adminPanel").style.display === "block") hideAdminPanel();
       const eid = readEditIdFromUrl();
       if (eid) {if (!editPostId) openEditPost(eid, {noRoute: true}); return }
       if (editPostId) closeEditPost(true);
@@ -4091,6 +4241,10 @@
       pendingRouteProfile = readProfileUsernameFromUrl();
       pendingRouteEditId = readEditIdFromUrl();
       await loadMemberRoles(); await checkUser(); await loadMemes();
+      if (relPath() === MANAGE_PATH) {
+        if (canOpenAdminPanel()) openAdminPanel(false);
+        else {replaceRoute(""); showToast("Page not found")}
+      }
       supabaseClient.channel("memes-realtime").on("postgres_changes", {event: "*", schema: "public", table: "memes"}, () => loadMemes(true)).subscribe();
       supabaseClient.channel("notif-realtime").on("postgres_changes", {event: "INSERT", schema: "public", table: "notifications"}, () => loadNotifs()).subscribe();
     })();
